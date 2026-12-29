@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.*
 fun PictureChoice(
     art: ImageBitmap,
     id: Int,
+    label: String,
     pictureHeight: Dp,
     selected: Boolean,
     checked: Boolean,
@@ -44,7 +45,7 @@ fun PictureChoice(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             VocabularyPicture(art, id, pictureHeight)
-            Text(vocabulary[id].english, style = brisaType.labelLarge,
+            Text(label, style = brisaType.labelLarge,
                 color = if (highlighted) accent else ink)
         }
     }

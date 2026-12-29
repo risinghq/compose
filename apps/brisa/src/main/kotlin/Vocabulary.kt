@@ -1,6 +1,6 @@
 package com.risinghq.brisa
 
-val vocabulary = listOf(
+val spanishWords = listOf(
     Line("la radio", "radio"),
     Line("el micrófono", "microphone"),
     Line("la grabadora", "recorder"),
@@ -26,13 +26,13 @@ val soundChecks = listOf(
     listOf(15, 14, 3), listOf(0, 1, 2), listOf(11, 10, 14)
 )
 
-fun pictureChoices(word: Int): List<Int> {
+fun Course.pictureChoices(word: Int): List<Int> {
     val others = vocabulary.indices.filterNot { it == word }.shuffled().take(3)
     return (others + word).shuffled()
 }
 
-fun openingWords(queue: IntArray): List<Int> {
-    val first = course[queue.first()]
+fun Course.openingWords(queue: IntArray): List<Int> {
+    val first = tasks[queue.first()]
     val start = starts[first.scene]
     if (queue.size != episodes[first.scene].size || queue.indices.any { queue[it] != start + it }) {
         return emptyList()

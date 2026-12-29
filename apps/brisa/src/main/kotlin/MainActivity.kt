@@ -25,6 +25,16 @@ class AccountState : ViewModel() {
 class MainActivity : ComponentActivity() {
     private val state by viewModels<AccountState>()
 
+    private fun transferGuestProgress(course: Course, owner: String) {
+        val guest = getSharedPreferences(course.progressFile("guest"), MODE_PRIVATE)
+        val target = getSharedPreferences(course.progressFile(owner), MODE_PRIVATE)
+        val progress = maxOf(guest.getInt("step", 0), target.getInt("step", 0))
+        val misses = guest.getStringSet("misses", emptySet()).orEmpty() +
+            target.getStringSet("misses", emptySet()).orEmpty()
+        target.edit().putInt("step", progress).putStringSet("misses", misses).apply()
+        guest.edit().remove("step").remove("misses").apply()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val accounts = GoogleAccounts(this, clientId)
@@ -55,22 +65,25 @@ class MainActivity : ComponentActivity() {
                             busy = false
                         }
                     }
-                    val preferences = getSharedPreferences("radio-${account?.id ?: "guest"}", MODE_PRIVATE)
-                    key(account?.id) {
-                        Studio(preferences, account, message, busy) { signOut ->
+                    val settings = getSharedPreferences("courses", MODE_PRIVATE)
+                    var tag by remember { mutableStateOf(settings.getString("language", spanish.tag)) }
+                    val course = courses.firstOrNull { it.tag == tag } ?: spanish
+                    val owner = account?.id ?: "guest"
+                    fun progress(item: Course) = getSharedPreferences(item.progressFile(owner), MODE_PRIVATE)
+                    key(owner, course.tag) {
+                        Studio(course, progress(course), account, message, busy,
+                            completed = { progress(it).getInt("step", 0) },
+                            switch = {
+                                tag = it.tag
+                                settings.edit().putString("language", it.tag).apply()
+                            }) { signOut ->
                             busy = true
                             scope.launch {
                                 try {
                                     if (!signOut) {
                                         val learner = accounts.signIn()
                                         require(account == null || learner.id == account.id)
-                                        val guest = getSharedPreferences("radio-guest", MODE_PRIVATE)
-                                        val target = getSharedPreferences("radio-${learner.id}", MODE_PRIVATE)
-                                        val progress = maxOf(guest.getInt("step", 0), target.getInt("step", 0))
-                                        val misses = guest.getStringSet("misses", emptySet()).orEmpty() +
-                                            target.getStringSet("misses", emptySet()).orEmpty()
-                                        target.edit().putInt("step", progress).putStringSet("misses", misses).apply()
-                                        guest.edit().remove("step").remove("misses").apply()
+                                        courses.forEach { transferGuestProgress(it, learner.id) }
                                         profile.edit().putString("id", learner.id).putString("email", learner.email).apply()
                                         state.learner = learner
                                     } else {

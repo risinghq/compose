@@ -5,21 +5,29 @@ import org.junit.Test
 
 class CourseTest {
     @Test fun everyTurnIsPlayable() {
-        assertEquals(288, course.size)
-        episodes.forEachIndexed { index, tasks ->
-            assertEquals(tasks, course.subList(starts[index], starts[index + 1]))
-            tasks.forEach { task ->
-                assertEquals(1, task.choices().count(task::accepts))
-                assertTrue(task.accepts(task.answer.uppercase()))
-                assertFalse(task.accepts(""))
+        assertEquals(courses.size, courses.map { it.progressFile("guest") }.distinct().size)
+        assertEquals("radio-guest", spanish.progressFile("guest"))
+        courses.forEach { course ->
+            assertEquals(288, course.tasks.size)
+            course.episodes.forEachIndexed { index, tasks ->
+                assertEquals(tasks, course.tasks.subList(course.starts[index], course.starts[index + 1]))
+                tasks.forEach { task ->
+                    assertEquals(1, task.choices().count(task::accepts))
+                    assertTrue(task.accepts(task.answer.uppercase()))
+                    assertFalse(task.accepts(""))
+                    if (task.mode == Mode.Build) {
+                        assertTrue(task.line.tiles.size > 1)
+                        assertTrue(task.accepts(task.line.tiles.joinToString(" ")))
+                    }
+                }
             }
         }
     }
 
     @Test fun writingAllowsPunctuationDifferencesButKeepsMeaningfulAccents() {
-        val task = Task(0, 2, Mode.Write)
+        val task = spanish.episodes.first().first { it.mode == Mode.Write && it.turn == 2 }
         assertTrue(task.accepts("trabajas en la radio"))
         assertFalse(task.accepts("trabaja en la radio"))
-        assertFalse(Task(0, 3, Mode.Write).accepts("Si, grabo los sonidos de Lima."))
+        assertFalse(spanish.episodes.first().first { it.mode == Mode.Write && it.turn == 3 }.accepts("Si, grabo los sonidos de Lima."))
     }
 }

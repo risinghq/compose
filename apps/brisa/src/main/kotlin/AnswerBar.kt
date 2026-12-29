@@ -17,6 +17,7 @@ fun AnswerBar(
     correct: Boolean,
     solution: String,
     detail: String,
+    praise: String,
     check: () -> Unit,
     advance: () -> Unit
 ) {
@@ -24,7 +25,7 @@ fun AnswerBar(
     AnimatedVisibility(checked, enter = expandVertically() + fadeIn()) {
         Surface(color = if (correct) Color(0xffccf6e8) else Color(0xffffe6da), shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text(if (correct) "¡Muy bien!" else "The answer is", style = brisaType.titleMedium)
+                Text(if (correct) praise else "The answer is", style = brisaType.titleMedium)
                 Text(solution, style = brisaType.labelLarge)
                 if (detail.isNotEmpty()) Text(detail, style = brisaType.bodyMedium)
             }

@@ -5,6 +5,11 @@ import org.junit.Test
 
 class VocabularyTest {
     @Test fun allPicturesAreTaughtAndHaveOneAnswer() {
+        courses.forEach { verifyPictures(it) }
+    }
+
+    private fun verifyPictures(course: Course) = with(course) {
+        assertEquals(vocabulary.size, vocabulary.map { it.target }.distinct().size)
         assertEquals(vocabulary.indices.toSet(), soundChecks.flatten().toSet())
         episodes.indices.forEach { index ->
             val queue = (starts[index] until starts[index + 1]).toList().toIntArray()

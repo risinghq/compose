@@ -21,14 +21,16 @@ fun Coast(cue: Cue) {
 }
 
 @Composable
-fun Journey(step: Int, play: (IntArray) -> Unit) {
+fun Journey(course: Course, step: Int, completed: (Course) -> Int, switch: (Course) -> Unit, play: (IntArray) -> Unit) {
+    val starts = course.starts
+    val scenes = course.scenes
     val current = starts.indexOfLast { it <= step }
     val scene = scenes.getOrNull(current)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("brisa", color = teal, style = brisaType.headlineMedium)
-            Text("   /   Spanish", style = brisaType.labelLarge, color = quiet, modifier = Modifier.weight(1f))
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp)) { CoursePicker(course, completed, switch) }
             Text("★  ${step * 10} XP", style = brisaType.titleSmall, color = Color(0xff874500),
                 modifier = Modifier.background(Color(0xffffedb9), CircleShape).padding(12.dp, 6.dp))
         }
@@ -39,11 +41,11 @@ fun Journey(step: Int, play: (IntArray) -> Unit) {
             Text(scene?.title ?: "Season complete!", style = brisaType.headlineLarge)
             Text(scene?.goal ?: "All twelve episodes are on the air.", color = quiet)
             if (scene != null) {
-                val completed = step - starts[current]
+                val turns = step - starts[current]
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinearProgressIndicator(progress = { completed / 24f }, modifier = Modifier.weight(1f).height(9.dp),
+                    LinearProgressIndicator(progress = { turns / 24f }, modifier = Modifier.weight(1f).height(9.dp),
                         trackColor = lineColor, drawStopIndicator = {})
-                    Text("$completed / 24", color = quiet, style = brisaType.labelMedium)
+                    Text("$turns / 24", color = quiet, style = brisaType.labelMedium)
                 }
             }
             Action(when {
@@ -51,7 +53,7 @@ fun Journey(step: Int, play: (IntArray) -> Unit) {
                 starts[current] == step -> "Start episode"
                 else -> "Continue episode"
             }) {
-                play(if (scene == null) course.indices.shuffled().take(24).toIntArray()
+                play(if (scene == null) course.tasks.indices.shuffled().take(24).toIntArray()
                     else (step until starts[current + 1]).toList().toIntArray())
             }
             Spacer(Modifier.height(8.dp))

@@ -3,14 +3,16 @@
 [Watch Maru introduce the first episode](docs/brisa-preview.mp4) · [See the picture exercise](docs/sound-check.png)
 
 [Brisa](apps/brisa) follows a community radio crew recording the sounds of Lima.
+Tap the language on Journey to choose Spanish, Mandarin Chinese (simplified
+characters with pinyin), German or Chanka Quechua. The prompts are in English.
 Each of the twelve episodes opens with illustrated vocabulary practice.
 Read, listen, assemble sentences and write from memory across 288 dialogue
-turns. Missed lines return at the end of the episode. Install a Spanish voice in
+turns. Missed lines return at the end of the episode. Install a voice for your course in
 Android's text-to-speech settings for listening practice. Without a voice,
-Brisa shows a translation prompt. Review missed lines from the Review tab.
+Brisa shows a translation prompt. In Review, practice five pictures at any time or revisit missed lines.
 
-Start as a guest or sign in from Profile to sync. Brisa saves
-progress locally and sends your Google ID token and completed exercise count
+Brisa saves progress and missed lines on this device for each course.
+Sign in from Profile to sync Spanish progress. Brisa sends your Google ID token and completed Spanish exercise count
 to the [sync service](apps/api). The service verifies the token and stores
 your Google subject ID and highest count. Sign in again to restore progress.
 
@@ -34,4 +36,4 @@ client in the same Google Cloud project and set `clientId` in
 client ID. Keep client secrets out of the app.
 
 Connect a device with Google Play services and run
-`./gradlew :apps:brisa:installDebug`. Open Brisa and select Start the story.
+`./gradlew :apps:brisa:installDebug`. Open Brisa and select Start episode.
