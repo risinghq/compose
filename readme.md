@@ -1,10 +1,11 @@
 # RisingHQ Compose
 
-[Watch Maru introduce the first episode](docs/brisa-preview.mp4)
+[Watch Maru introduce the first episode](docs/brisa-preview.mp4) · [See the picture exercise](docs/sound-check.png)
 
 [Brisa](apps/brisa) follows a community radio crew recording the sounds of Lima.
-Each of the twelve episodes has six lines of dialogue. Read, listen, assemble
-sentences and write from memory across 288 turns. Install a Spanish voice in
+Each of the twelve episodes opens with illustrated vocabulary practice.
+Read, listen, assemble sentences and write from memory across 288 dialogue
+turns. Missed lines return at the end of the episode. Install a Spanish voice in
 Android's text-to-speech settings for listening practice. Without a voice,
 Brisa shows a translation prompt. Review missed lines from the Review tab.
 
