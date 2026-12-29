@@ -1,8 +1,10 @@
 # RisingHQ Compose
 
 [Brisa](apps/brisa) teaches English speakers nine Spanish phrases through
-18 short translation exercises. Sign in with Google to practice. Each account
-keeps its progress on the device. Uninstalling the app can erase that progress.
+18 short translation exercises. Sign in with Google to practice. Brisa saves
+progress locally and sends your Google ID token and completed exercise count
+to the [sync service](apps/api). The service verifies the token and stores
+your Google subject ID and highest count. Sign in again to restore progress.
 
 Android apps live in `apps/`. The shared [accounts module](packages/accounts)
 opens the Google account picker through Android Credential Manager.

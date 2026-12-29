@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.risinghq.accounts.GoogleAccounts
+import com.risinghq.accounts.LearnerAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -46,18 +47,18 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Learner(accounts: GoogleAccounts, preferences: SharedPreferences) {
-    var activeId by remember { mutableStateOf(preferences.getString("account", null)) }
+    var session by remember { mutableStateOf<LearnerAccount?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val account = activeId
+    val account = session
 
     if (account == null) {
         Text("A little Spanish every day", style = MaterialTheme.typography.displaySmall)
-        Text("Practice greetings, order a coffee and find your way around. Your progress stays on this device.")
+        Text("Practice greetings, order a coffee and find your way around. Sign in to sync your progress across devices.")
     } else {
-        Text(preferences.getString("email", null) ?: "Signed in")
-        key(account) { Practice(preferences, account) }
+        Text(account.email)
+        key(account.id) { Practice(preferences, account) }
     }
 
     OutlinedButton(enabled = !busy, onClick = {
@@ -66,14 +67,10 @@ private fun Learner(accounts: GoogleAccounts, preferences: SharedPreferences) {
         scope.launch {
             try {
                 if (account == null) {
-                    val learner = accounts.signIn()
-                    preferences.edit().putString("email", learner.email)
-                        .putString("account", learner.id).apply()
-                    activeId = learner.id
+                    session = accounts.signIn()
                 } else {
                     accounts.signOut()
-                    preferences.edit().remove("email").remove("account").apply()
-                    activeId = null
+                    session = null
                 }
             } catch (_: GetCredentialCancellationException) {
                 // Closing the account picker leaves the learner on this screen.
@@ -90,10 +87,26 @@ private fun Learner(accounts: GoogleAccounts, preferences: SharedPreferences) {
 }
 
 @Composable
-private fun Practice(preferences: SharedPreferences, account: String) {
+private fun Practice(preferences: SharedPreferences, learner: LearnerAccount) {
+    val account = learner.id
     val total = course.sumOf { it.size }
     var completed by remember { mutableIntStateOf(preferences.getInt(account, 0)) }
     var review by rememberSaveable { mutableIntStateOf(total) }
+    var syncError by remember { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(completed, retry) {
+        syncError = false
+        val synced = syncProgress(learner.token, completed)
+        if (synced == null) syncError = true
+        else if (synced > completed) {
+            completed = synced
+            preferences.edit().putInt(account, completed).apply()
+        }
+    }
+    if (syncError) {
+        Text("Saved on this device. If sync keeps failing, sign out and sign in again.")
+        TextButton(onClick = { retry++ }) { Text("Retry sync") }
+    }
     val reviewing = completed >= total
     val step = if (reviewing) review else completed
     if (step >= total) {
