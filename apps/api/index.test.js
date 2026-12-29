@@ -23,7 +23,7 @@ async function send(subject, completed, expiry = "5m") {
     .setExpirationTime(expiry)
     .sign(privateKey);
 
-  const request = new Request("https://example.org/progress", {
+  const request = new Request("https://example.org/radio-mar/progress", {
     method: "POST",
     headers: { Authorization: "Bearer " + token },
     body: JSON.stringify({ completed }),
@@ -39,5 +39,6 @@ test("a second device restores progress without overwriting newer work", async (
 
 test("rejects expired tokens and impossible counts", async () => {
   expect((await send("first", 10, 1)).status).toBe(401);
-  expect((await send("first", 19)).status).toBe(400);
+  expect((await send("first", 288)).status).toBe(200);
+  expect((await send("first", 289)).status).toBe(400);
 });

@@ -9,7 +9,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 suspend fun syncProgress(token: String, completed: Int): Int? = withContext(Dispatchers.IO) {
-    val connection = URL("https://brisa.rising.sh/progress").openConnection() as HttpsURLConnection
+    val connection = URL("https://brisa.rising.sh/radio-mar/progress").openConnection() as HttpsURLConnection
     try {
         connection.requestMethod = "POST"
         connection.instanceFollowRedirects = false

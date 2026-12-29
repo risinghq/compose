@@ -21,7 +21,9 @@ async function identity(request, keySet) {
 }
 
 export async function sync(request, db, keySet = keys) {
-  if (request.method !== "POST" || new URL(request.url).pathname !== "/progress") {
+  const path = new URL(request.url).pathname;
+  const radio = path === "/radio-mar/progress";
+  if (request.method !== "POST" || (!radio && path !== "/progress")) {
     return new Response(null, { status: 404 });
   }
 
@@ -30,12 +32,12 @@ export async function sync(request, db, keySet = keys) {
 
   const body = await request.json().catch(() => null);
   const completed = body?.completed;
-  if (!Number.isInteger(completed) || completed < 0 || completed > 18) {
+  if (!Number.isInteger(completed) || completed < 0 || completed > (radio ? 288 : 18)) {
     return new Response(null, { status: 400 });
   }
 
   const progress = await db.prepare(`
-    INSERT INTO learners (google_subject, completed) VALUES (?, ?)
+    INSERT INTO ${radio ? "radio_mar" : "learners"} (google_subject, completed) VALUES (?, ?)
     ON CONFLICT (google_subject) DO UPDATE SET completed = max(completed, excluded.completed)
     RETURNING completed
   `).bind(subject, completed).first();

@@ -1,7 +1,12 @@
 # RisingHQ Compose
 
-[Brisa](apps/brisa) teaches English speakers nine Spanish phrases through
-18 short translation exercises. Sign in with Google to practice. Brisa saves
+[Brisa](apps/brisa) follows a community radio crew recording the sounds of Lima.
+Each of the twelve episodes has six lines of dialogue. Read, listen, assemble
+sentences and write from memory across 288 turns. Install a Spanish voice in
+Android's text-to-speech settings for listening practice. Without a voice,
+Brisa shows a translation prompt. Review missed lines from the Review tab.
+
+Start as a guest or sign in from Profile to sync. Brisa saves
 progress locally and sends your Google ID token and completed exercise count
 to the [sync service](apps/api). The service verifies the token and stores
 your Google subject ID and highest count. Sign in again to restore progress.
@@ -26,4 +31,4 @@ client in the same Google Cloud project and set `clientId` in
 client ID. Keep client secrets out of the app.
 
 Connect a device with Google Play services and run
-`./gradlew :apps:brisa:installDebug`. Open Brisa and choose a Google account.
+`./gradlew :apps:brisa:installDebug`. Open Brisa and select Start the story.

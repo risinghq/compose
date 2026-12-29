@@ -1,38 +1,33 @@
 package com.risinghq.brisa
 
-data class Phrase(val spanish: String, val english: String)
+data class Line(val spanish: String, val english: String)
 
-data class Lesson(val title: String, val phrases: List<Phrase>) {
-    val size = phrases.size * 2
-
-    fun question(step: Int): Question {
-        val reverse = step >= phrases.size
-        val phrase = phrases[step % phrases.size]
-        val choices = phrases.map { if (reverse) it.spanish else it.english }
-        return Question(
-            if (reverse) phrase.english else phrase.spanish,
-            if (reverse) phrase.spanish else phrase.english,
-            choices.shuffled()
-        )
-    }
+class Scene(val title: String, val goal: String, val hint: String, dialogue: List<String>) {
+    val lines = dialogue.map { Line(it.substringBefore('|'), it.substringAfter('|')) }
 }
 
-data class Question(val prompt: String, val answer: String, val choices: List<String>)
+enum class Mode { Read, Listen, Build, Write }
 
-val course = listOf(
-    Lesson("First greetings", listOf(
-        Phrase("Buenos días", "Good morning"),
-        Phrase("Hasta mañana", "See you tomorrow"),
-        Phrase("¿Cómo estás?", "How are you?")
-    )),
-    Lesson("At the café", listOf(
-        Phrase("Un café, por favor", "A coffee, please"),
-        Phrase("Agua sin gas", "Still water"),
-        Phrase("La cuenta, gracias", "The bill, thank you")
-    )),
-    Lesson("Getting around", listOf(
-        Phrase("A la derecha", "To the right"),
-        Phrase("Todo recto", "Straight ahead"),
-        Phrase("A la izquierda", "To the left")
-    ))
-)
+data class Task(val scene: Int, val turn: Int, val mode: Mode) {
+    val episode get() = scenes[scene]
+    val line get() = episode.lines[turn]
+    val answer get() = if (mode == Mode.Read) line.english else line.spanish
+
+    fun choices(): List<String> {
+        val options = episode.lines.map { if (mode == Mode.Read) it.english else it.spanish }
+        return (options.filterNot { it == answer }.shuffled().take(2) + answer).shuffled()
+    }
+
+    fun accepts(text: String) = normalize(text) == normalize(answer)
+}
+
+private fun normalize(text: String) = text.lowercase()
+    .replace(Regex("[¿?¡!.,]"), "").trim().replace(Regex("\\s+"), " ")
+
+val episodes = scenes.mapIndexed { index, scene ->
+    Mode.entries.flatMap { mode ->
+        scene.lines.indices.map { turn -> Task(index, turn, mode) }
+    }
+}
+val course = episodes.flatten()
+val starts = episodes.runningFold(0) { offset, tasks -> offset + tasks.size }
