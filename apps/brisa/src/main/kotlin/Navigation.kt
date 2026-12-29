@@ -1,6 +1,7 @@
 package com.risinghq.brisa
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,11 +21,17 @@ fun Navigation(tab: Int, choose: (Int) -> Unit) {
         listOf("Journey", "Review", "Profile").forEachIndexed { index, title ->
             val active = tab == index
             val color = if (active) teal else quiet
-            Column(Modifier.weight(1f).selectable(active, role = Role.Tab, onClick = { choose(index) }),
+            val interaction = remember { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            Column(Modifier.weight(1f).selectable(active, interactionSource = interaction,
+                indication = null, role = Role.Tab, onClick = { choose(index) }),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.background(if (active) mist else Color.Transparent, RoundedCornerShape(16.dp))
                     .padding(horizontal = 18.dp, vertical = 4.dp)) {
-                    Canvas(Modifier.size(24.dp)) {
+                    Canvas(Modifier.size(24.dp).graphicsLayer {
+                        scaleX = if (pressed) .88f else 1f
+                        scaleY = scaleX
+                    }) {
                         val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                         val w = size.width
                         when (index) {

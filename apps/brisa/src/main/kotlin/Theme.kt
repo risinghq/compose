@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -44,12 +44,12 @@ val brisaType = Typography(
 fun Action(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val depth by animateDpAsState(if (pressed) 4.dp else 0.dp, spring(stiffness = 900f))
+    val scale by animateFloatAsState(if (pressed) .97f else 1f, spring(stiffness = 1100f))
     val shape = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().height(60.dp).background(if (enabled) Color(0xff00449f) else lineColor, shape)
+    Box(Modifier.fillMaxWidth().height(60.dp)
         .clickable(interactionSource = interaction, indication = null, enabled = enabled,
             role = Role.Button, onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().height(56.dp).offset(y = depth)
+        Box(Modifier.matchParentSize().graphicsLayer { scaleX = scale; scaleY = scale }
             .background(if (enabled) teal else mist, shape), contentAlignment = Alignment.Center) {
             Text(label, style = brisaType.titleMedium, color = if (enabled) Color.White else quiet)
         }
