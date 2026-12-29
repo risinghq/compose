@@ -197,8 +197,7 @@ private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () 
                 }
             }
         }
-        val translation = if (task.mode == Mode.Read) task.line.display else task.line.english
-        AnswerBar(answer.isNotBlank(), checked, correct, task.answer, translation, course.praise, check = {
+        AnswerBar(answer.isNotBlank(), checked, correct, task.answer, task.feedbackDetail(), course.praise, check = {
             keyboard?.hide()
             checked = true
             if (!correct) {

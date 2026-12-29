@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CourseTest {
+    @Test fun chankaAlternativesAreForWritingOnly() {
+        val introduction = quechua.tasks.filter { it.line.english == "My name is Inés." }
+        assertEquals(4, introduction.size)
+        introduction.forEach { task ->
+            assertEquals(task.mode == Mode.Write, task.accepts("inésmi kani"))
+            assertFalse(task.accepts("Inésmi kanki."))
+        }
+        val thanks = quechua.tasks.single { it.mode == Mode.Write && it.line.english == "Thank you, Inés." }
+        assertTrue(thanks.accepts("Yusulpayki Inés"))
+        assertTrue(thanks.accepts("Añay, Inés."))
+        assertFalse(thanks.accepts("Yusulpayki, Leo."))
+        assertTrue(thanks.feedbackDetail().contains("Yusulpayki, Inés."))
+    }
+
     @Test fun everyTurnIsPlayable() {
         assertEquals(courses.size, courses.map { it.progressFile("guest") }.distinct().size)
         assertEquals("radio-guest", spanish.progressFile("guest"))

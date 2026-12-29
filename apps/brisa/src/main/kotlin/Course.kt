@@ -1,6 +1,12 @@
 package com.risinghq.brisa
 
-data class Line(val target: String, val english: String, val reading: String = "", val tiles: List<String> = target.split(" ")) {
+data class Line(
+    val target: String,
+    val english: String,
+    val reading: String = "",
+    val tiles: List<String> = target.split(" "),
+    val otherWritings: List<String> = emptyList()
+) {
     val display get() = if (reading.isEmpty()) target else "$target\n$reading"
 }
 
@@ -22,7 +28,16 @@ data class Task(val scene: Int, val turn: Int, val mode: Mode, val episode: Scen
             val normalized = normalize(value)
             return if (mode != Mode.Read && line.reading.isNotEmpty()) normalized.replace(" ", "") else normalized
         }
-        return canonical(text) == canonical(answer)
+        val typed = canonical(text)
+        if (typed == canonical(answer)) return true
+        return mode == Mode.Write && line.otherWritings.any { typed == canonical(it) }
+    }
+
+    fun feedbackDetail(): String = when {
+        mode == Mode.Read -> line.display
+        mode == Mode.Write && line.otherWritings.isNotEmpty() ->
+            line.english + "\nYou can also write " + line.otherWritings.joinToString(" / ")
+        else -> line.english
     }
 }
 

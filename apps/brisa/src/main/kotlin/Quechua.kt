@@ -1,11 +1,11 @@
 package com.risinghq.brisa
 
 val quechua = Course("Quechua", "quy-PE", listOf(
-    Scene("On the air", "Introduce yourself at Radio Mar", "Suti means name. Add -y for my name and -yki for your name.", listOf(
+    Scene("On the air", "Introduce yourself at Radio Mar", "Greet someone by asking how they are. Sutiy means my name and sutiyki means your name.", listOf(
         Line("Imaynallam kachkanki?", "How are you?"),
         Line("Allinllam kachkani.", "I’m fine."),
         Line("Imataq sutiyki?", "What is your name?"),
-        Line("Sutiymi Inés.", "My name is Inés."),
+        Line("Sutiymi Inés.", "My name is Inés.", otherWritings = listOf("Inésmi kani.")),
         Line("Maymantataq kanki?", "Where are you from?"),
         Line("Ayakuchumantam kani.", "I’m from Ayacucho.")
     )),
@@ -33,7 +33,7 @@ val quechua = Course("Quechua", "quy-PE", listOf(
         Line("Piwantaq rinki?", "Who will you go with?"),
         Line("Mamaywan risaq.", "I’ll go with my mother.")
     )),
-    Scene("Behind the stage", "Ask who is singing", "The ending -chka- marks an action in progress.", listOf(
+    Scene("Behind the stage", "Ask who is singing", "Use -chka- for an action in progress. Emphasize who sings with -mi after a consonant (Inésmi) or -m after a vowel (Leom).", listOf(
         Line("Pitaq takichkan?", "Who is singing?"),
         Line("Inésmi takichkan.", "Inés is singing."),
         Line("Maypitaq takichkan?", "Where is she singing?"),
@@ -79,7 +79,7 @@ val quechua = Course("Quechua", "quy-PE", listOf(
         Line("Mamaymi takichkan.", "My mother is singing."),
         Line("Sumaqtam takin.", "She sings beautifully."),
         Line("Hukmanta uyariy.", "Listen again."),
-        Line("Añay, Inés.", "Thank you, Inés.")
+        Line("Añay, Inés.", "Thank you, Inés.", otherWritings = listOf("Yusulpayki, Inés."))
     )),
     Scene("One minute left", "Say what you will do", "Add -saq to say what you will do and -sun to include your listener.", listOf(
         Line("Paqarin imatataq ruranki?", "What will you do tomorrow?"),
