@@ -1,0 +1,27 @@
+# RisingHQ Compose
+
+[Brisa](apps/brisa) teaches English speakers nine Spanish phrases through
+18 short translation exercises. Sign in with Google to practice. Each account
+keeps its progress on the device. Uninstalling the app can erase that progress.
+
+Android apps live in `apps/`. The shared [accounts module](packages/accounts)
+opens the Google account picker through Android Credential Manager.
+
+## Build Brisa
+
+Install JDK 25 and Android SDK Platform 37.2. Set `ANDROID_HOME` to the SDK
+directory and run the following commands from the repository root.
+
+```sh
+./gradlew :apps:brisa:testDebugUnitTest :apps:brisa:assembleDebug
+./gradlew :apps:brisa:signingReport --no-configuration-cache
+```
+
+To sign in with your own debug key, register an Android OAuth client for
+`com.risinghq.brisa` and the debug SHA-1 from the signing report. Create a web
+client in the same Google Cloud project and set `clientId` in
+[MainActivity.kt](apps/brisa/src/main/kotlin/MainActivity.kt) to its public
+client ID. Keep client secrets out of the app.
+
+Connect a device with Google Play services and run
+`./gradlew :apps:brisa:installDebug`. Open Brisa and choose a Google account.
