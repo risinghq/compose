@@ -42,7 +42,7 @@ fun Broadcast(course: Course, queue: IntArray, exit: () -> Unit, grade: (Int, Bo
     var errors by rememberSaveable { mutableIntStateOf(0) }
     var review by rememberSaveable { mutableStateOf(intArrayOf()) }
     val total = queue.size + review.size
-    val progress by animateFloatAsState(position.coerceAtLeast(0).toFloat() / total, spring(stiffness = 220f))
+    val progress by animateFloatAsState((position + words.size).coerceAtLeast(0).toFloat() / (total + words.size), spring(stiffness = 220f))
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -54,13 +54,13 @@ fun Broadcast(course: Course, queue: IntArray, exit: () -> Unit, grade: (Int, Bo
                 else -> "${position.coerceAtMost(queue.size)} / ${queue.size}"
             }, Modifier.padding(12.dp))
         }
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(9.dp), trackColor = lineColor)
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(9.dp), trackColor = lineColor, drawStopIndicator = {})
         AnimatedContent(position, Modifier.weight(1f), transitionSpec = {
             (slideInHorizontally { it / 3 } + fadeIn()) togetherWith
                 (slideOutHorizontally { -it / 3 } + fadeOut())
         }) { cursor ->
             when {
-                cursor < -words.size -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                cursor < -words.size -> {
                     Introduction(course.tasks[queue.first()].episode) { position = -words.size }
                 }
                 cursor < 0 -> SoundCheck(course, words[words.size + cursor], speaker) {
@@ -120,7 +120,7 @@ private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () 
             Text("${scene.title.uppercase()}    /    ${task.mode}", color = teal, style = MaterialTheme.typography.labelLarge)
             Text(when (task.mode) {
                 Mode.Read -> "What does this mean?"
-                Mode.Listen -> "Which line did you hear?"
+                Mode.Listen -> if (speaker == null) "Which translation matches?" else "Which line did you hear?"
                 Mode.Build -> "Build the ${course.name} line"
                 Mode.Write -> "Write it in ${course.name}"
             }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -144,7 +144,7 @@ private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () 
                     }
                 }
             } else if (task.mode == Mode.Listen) {
-                Text("${course.name} audio unavailable. Match the translation instead.")
+                Text("${course.name} audio is unavailable.", color = quiet, style = brisaType.bodyMedium)
             }
 
             when (task.mode) {

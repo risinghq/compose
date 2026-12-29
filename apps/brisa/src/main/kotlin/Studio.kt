@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -12,9 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.risinghq.accounts.LearnerAccount
 
@@ -62,61 +61,51 @@ fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, m
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        CourseHeader(course, step, completed, switch)
         AnimatedContent(tab, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
             fadeIn(tween(200)) togetherWith fadeOut(tween(110))
         }) { page ->
-            if (page == 0) {
-                Journey(course, step, completed, switch) { session = it }
-            } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                    Text(if (page == 1) "Review studio" else "Your profile", style = brisaType.headlineLarge)
-                    CoursePicker(course, completed, switch)
-                    Box(Modifier.clip(RoundedCornerShape(24.dp))) {
-                        Coast(if (page == 1) Cue.Think else Cue.Listening)
+            when (page) {
+                0 -> Journey(course, step) { session = it }
+                1 -> Review(course, step, misses, pictures = { practicing = true }) { session = it }
+                else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("Your profile", style = brisaType.headlineLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Maru(Cue.Listening, Modifier.size(92.dp))
+                        Text(account?.email ?: "Guest", Modifier.padding(start = 12.dp), style = brisaType.titleLarge)
                     }
-                    if (page == 1) {
-                        Action("Practice 5 pictures") { practicing = true }
-                        Text(when {
-                            misses.isNotEmpty() -> "Try these lines again without looking at the script."
-                            step == 0 -> "Finish dialogue turns to unlock focused review."
-                            else -> "No missed lines to review."
-                        }, color = quiet)
-                        if (misses.isNotEmpty()) Action("Review ${misses.size} missed turns") {
-                            session = misses.shuffled().toIntArray()
-                        }
-                        if (step > 0) Mode.entries.forEach { mode ->
-                            val pool = course.tasks.indices.filter { it < step && course.tasks[it].mode == mode }
-                            OutlinedButton(enabled = pool.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(56.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                onClick = { session = pool.shuffled().take(24).toIntArray() }) {
-                                Text(mode.name, Modifier.weight(1f))
-                                Text(if (pool.isEmpty()) "Locked" else "${pool.size} lines")
-                            }
-                        }
-                    } else {
-                        Text(account?.email ?: "Guest", style = brisaType.titleLarge)
-                        Text("$current episodes   •   $step turns   •   ${step * 10} XP", color = teal, style = brisaType.labelLarge)
-                        LinearProgressIndicator(progress = { step.toFloat() / course.tasks.size },
-                            modifier = Modifier.fillMaxWidth().height(10.dp), trackColor = lineColor)
-                        Text(when {
-                            course != spanish -> "${course.name} progress is saved on this phone."
-                            account == null -> "Sign in with Google to save your place across devices. Missed lines stay on this phone."
-                            account.token == null -> "Reconnect Google to sync your progress."
-                            syncing -> "Saving progress…"
-                            failed -> "Saved locally. If retry fails, sign out and back in."
-                            else -> "Progress synced"
-                        }, color = quiet)
-                        if (failed) TextButton(onClick = { attempts++ }) { Text("Retry") }
-                        if (account != null && account.token == null) {
-                            Action("Reconnect Google", !busy) { login(false) }
-                        }
-                        Action(if (account == null) "Sign in with Google" else "Sign out", !busy) { login(account != null) }
-                        if (message.isNotEmpty()) Text(message)
+                    ProfileProgress(course, current, step)
+                    Text("Account", style = brisaType.titleLarge)
+                    Text(when {
+                        course != spanish -> "${course.name} progress is saved on this phone."
+                        account == null -> "Sign in with Google to save your place across devices. Missed lines stay on this phone."
+                        account.token == null -> "Reconnect Google to sync your progress."
+                        syncing -> "Saving progress…"
+                        failed -> "Saved locally. If retry fails, sign out and back in."
+                        else -> "Progress synced"
+                    }, color = quiet)
+                    if (failed) TextButton(onClick = { attempts++ }) { Text("Retry") }
+                    if (account != null && account.token == null) {
+                        Action("Reconnect Google", !busy) { login(false) }
                     }
+                    Action(if (account == null) "Sign in with Google" else "Sign out", !busy) { login(account != null) }
+                    if (message.isNotEmpty()) Text(message)
                 }
             }
         }
         Navigation(tab, selectTab)
+    }
+}
+
+@Composable
+private fun ProfileProgress(course: Course, episodes: Int, step: Int) {
+    Column(Modifier.fillMaxWidth().background(mist, RoundedCornerShape(22.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("${course.name} progress", style = brisaType.titleLarge)
+        Text("$episodes of ${course.scenes.size} episodes complete", color = quiet)
+        LinearProgressIndicator(progress = { step.toFloat() / course.tasks.size },
+            modifier = Modifier.fillMaxWidth().height(10.dp), trackColor = lineColor, drawStopIndicator = {})
+        Text("$step of ${course.tasks.size} turns   ·   ${step * 10} XP", style = brisaType.labelLarge, color = teal)
     }
 }

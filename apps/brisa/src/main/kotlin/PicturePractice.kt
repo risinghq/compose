@@ -31,7 +31,7 @@ fun PicturePractice(course: Course, exit: () -> Unit) {
             Text("${course.name}   ${position + 1} / ${words.size}", style = brisaType.labelLarge)
         }
         LinearProgressIndicator(progress = { position.toFloat() / words.size },
-            modifier = Modifier.fillMaxWidth().height(9.dp), trackColor = lineColor)
+            modifier = Modifier.fillMaxWidth().height(9.dp), trackColor = lineColor, drawStopIndicator = {})
         key(position) {
             SoundCheck(course, words[position], speaker) {
                 position++

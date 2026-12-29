@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -44,14 +44,16 @@ val brisaType = Typography(
 fun Action(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .97f else 1f, spring(stiffness = 1100f))
+    val lift by animateDpAsState(if (pressed || !enabled) 0.dp else 4.dp, tween(85))
     val shape = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().height(60.dp)
+    Box(Modifier.fillMaxWidth().background(if (enabled) Color(0xff004698) else mist, shape)
         .clickable(interactionSource = interaction, indication = null, enabled = enabled,
             role = Role.Button, onClick = onClick)) {
-        Box(Modifier.matchParentSize().graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(if (enabled) teal else mist, shape), contentAlignment = Alignment.Center) {
-            Text(label, style = brisaType.titleMedium, color = if (enabled) Color.White else quiet)
+        Box(Modifier.fillMaxWidth().padding(top = 4.dp - lift, bottom = lift)
+            .background(if (enabled) teal else mist, shape).heightIn(min = 56.dp).padding(12.dp),
+            contentAlignment = Alignment.Center) {
+            Text(label, style = brisaType.titleMedium, textAlign = TextAlign.Center,
+                color = if (enabled) Color.White else quiet)
         }
     }
 }

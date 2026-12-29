@@ -55,7 +55,7 @@ fun PictureChoice(
 private val rowCenters = intArrayOf(178, 486, 783, 1084)
 
 @Composable
-private fun VocabularyPicture(art: ImageBitmap, id: Int, height: Dp) {
+internal fun VocabularyPicture(art: ImageBitmap, id: Int, height: Dp) {
     Canvas(Modifier.fillMaxWidth().height(height)) {
         val center = (2 * (id % 4) + 1) * art.width / 8
         val origin = IntOffset(center - 152, rowCenters[id / 4] - 152)
