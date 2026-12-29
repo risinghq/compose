@@ -17,9 +17,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val clientId = "366344968940-at41uv710p3ajkm9lrpk73jpl5c7o8ka.apps.googleusercontent.com"
-val ink = Color(0xff172e45)
-val teal = Color(0xff00685c)
-val cream = Color(0xfffff8eb)
 
 class AccountState : ViewModel() {
     var learner by mutableStateOf<LearnerAccount?>(null)
@@ -32,7 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val accounts = GoogleAccounts(this, clientId)
         setContent {
-            MaterialTheme(lightColorScheme(primary = teal, background = cream, surface = cream, onSurface = ink)) {
+            MaterialTheme(lightColorScheme(primary = teal, background = Color.White, surface = Color.White, onSurface = ink), typography = brisaType) {
                 Surface(Modifier.fillMaxSize()) {
                     val scope = rememberCoroutineScope()
                     var message by remember { mutableStateOf("") }

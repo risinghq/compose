@@ -1,5 +1,7 @@
 # RisingHQ Compose
 
+[Watch Maru introduce the first episode](docs/brisa-preview.mp4)
+
 [Brisa](apps/brisa) follows a community radio crew recording the sounds of Lima.
 Each of the twelve episodes has six lines of dialogue. Read, listen, assemble
 sentences and write from memory across 288 turns. Install a Spanish voice in

@@ -54,94 +54,52 @@ fun Studio(prefs: SharedPreferences, account: LearnerAccount?, message: String, 
         return
     }
 
-    Column(Modifier.safeDrawingPadding().fillMaxSize()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         AnimatedContent(tab, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
             fadeIn(tween(200)) togetherWith fadeOut(tween(110))
         }) { page ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("BRISA    /    SPANISH                                       ${step * 10} XP",
-                    style = MaterialTheme.typography.labelLarge, color = teal)
-                when (page) {
-                    0 -> {
-                        Column(Modifier.clip(RoundedCornerShape(26.dp))) {
-                            Skyline()
-                            Surface(color = ink, contentColor = cream, modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("RADIO MAR     •     LIMA, PERU", style = MaterialTheme.typography.labelMedium)
-                                    Text(scenes.getOrNull(current)?.title ?: "Season complete",
-                                        style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                                    Text(scenes.getOrNull(current)?.goal ?: "All twelve episodes are on the air.")
-                                    Button(onClick = {
-                                        session = if (step == course.size) course.indices.shuffled().take(24).toIntArray()
-                                            else (step until starts[current + 1]).toList().toIntArray()
-                                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xffffcb79), contentColor = ink)) {
-                                        Text(when {
-                                            step == 0 -> "Start the story"
-                                            step == course.size -> "Mix all episodes"
-                                            else -> "Continue episode ${current + 1}"
-                                        })
-                                    }
-                                }
-                            }
-                        }
-                        Text("Season one", style = MaterialTheme.typography.titleLarge)
-                        scenes.forEachIndexed { index, scene ->
-                            val count = (step - starts[index]).coerceIn(0, episodes[index].size)
-                            OutlinedCard(onClick = {
-                                val from = if (index == current) step else starts[index]
-                                session = (from until starts[index + 1]).toList().toIntArray()
-                            }, enabled = index <= current, modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("${index + 1}    ${scene.title}", fontWeight = FontWeight.Bold)
-                                    Text(scene.goal)
-                                    Text(when {
-                                        index < current -> "Completed   ·   Replay"
-                                        index == current -> "$count of ${episodes[index].size} turns"
-                                        else -> "Unlock after episode $index"
-                                    }, style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
+            if (page == 0) {
+                Journey(step) { session = it }
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(15.dp)) {
+                    Text(if (page == 1) "Review studio" else "Your profile", style = brisaType.headlineLarge)
+                    Box(Modifier.clip(RoundedCornerShape(24.dp))) {
+                        Coast(if (page == 1) Cue.Think else Cue.Listening)
                     }
-                    1 -> {
-                        Text("Review studio", style = MaterialTheme.typography.headlineLarge)
-                        Text("Missed lines stay here until you recall them without help.")
-                        Button(enabled = misses.isNotEmpty(), onClick = { session = misses.shuffled().toIntArray() }) {
-                            Text("Review mistakes  ·  ${misses.size}")
+                    if (page == 1) {
+                        Text(if (misses.isEmpty()) "No missed lines yet. Finish a few turns to unlock practice."
+                            else "Try these lines again without looking at the script.", color = quiet)
+                        if (misses.isNotEmpty()) Action("Review ${misses.size} missed turns") {
+                            session = misses.shuffled().toIntArray()
                         }
                         Mode.entries.forEach { mode ->
                             val pool = course.indices.filter { it < step && course[it].mode == mode }
-                            OutlinedButton(enabled = pool.isNotEmpty(),
+                            OutlinedButton(enabled = pool.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(56.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 onClick = { session = pool.shuffled().take(24).toIntArray() }) {
-                                Text("$mode   ·   ${pool.size} lines")
+                                Text(mode.name, Modifier.weight(1f))
+                                Text(if (pool.isEmpty()) "Locked" else "${pool.size} lines")
                             }
                         }
-                    }
-                    else -> {
-                        Text(account?.email ?: "Guest", style = MaterialTheme.typography.headlineMedium)
-                        Text("$current of ${scenes.size} episodes complete")
-                        Text("$step of ${course.size} turns   ·   ${step * 10} XP")
+                    } else {
+                        Text(account?.email ?: "Guest", style = brisaType.titleLarge)
+                        Text("$current episodes   •   $step turns   •   ${step * 10} XP", color = teal, style = brisaType.labelLarge)
+                        LinearProgressIndicator(progress = { step.toFloat() / course.size },
+                            modifier = Modifier.fillMaxWidth().height(10.dp), trackColor = lineColor)
                         Text(when {
-                            account == null -> "Sign in to move your guest progress to Google. Review lists stay on this device."
+                            account == null -> "Sign in with Google to save your place across devices. Missed lines stay on this phone."
                             syncing -> "Saving progress…"
                             failed -> "Saved locally. If retry fails, sign out and back in."
                             else -> "Progress synced"
-                        })
+                        }, color = quiet)
                         if (failed) TextButton(onClick = { attempts++ }) { Text("Retry") }
-                        Button(enabled = !busy, onClick = login) {
-                            Text(if (account == null) "Sign in with Google" else "Sign out")
-                        }
+                        Action(if (account == null) "Sign in with Google" else "Sign out", !busy, login)
                         if (message.isNotEmpty()) Text(message)
                     }
                 }
             }
         }
-        PrimaryTabRow(selectedTabIndex = tab) {
-            tabs.forEachIndexed { index, name ->
-                Tab(selected = index == tab, onClick = { tab = index }, text = { Text(name) })
-            }
-        }
+        Navigation(tab) { tab = it }
     }
 }
