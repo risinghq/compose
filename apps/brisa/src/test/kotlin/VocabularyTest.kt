@@ -9,6 +9,7 @@ class VocabularyTest {
     }
 
     private fun verifyPictures(course: Course) = with(course) {
+        assertEquals(spanishWords.map { it.english }, vocabulary.map { it.english })
         assertEquals(vocabulary.size, vocabulary.map { it.target }.distinct().size)
         assertEquals(vocabulary.indices.toSet(), soundChecks.flatten().toSet())
         episodes.indices.forEach { index ->

@@ -97,9 +97,9 @@ val quechua = Course("Quechua", "quy-PE", listOf(
         Line("Pitaq ñawinchanqa?", "Who will read it?"),
         Line("Mamaymi ñawinchanqa.", "My mother will read it.")
     ))
-), listOf(
-    Line("radiyu", "radio"), Line("micrófono", "microphone"), Line("grabadora", "recorder"), Line("audífonos", "headphones"),
-    Line("qipi", "bundle"), Line("caja", "box"), Line("cable", "cable"), Line("mesa", "table"),
-    Line("sandía", "watermelon"), Line("bus", "bus"), Line("teatro", "theater"), Line("cajón", "box drum"),
-    Line("para", "rain"), Line("pila", "battery"), Line("yaku", "water"), Line("guitarra", "guitar")
-), "Allinmi!")
+), pictureWords(listOf(
+    "radiyu", "micrófono", "grabadora", "audífonos",
+    "mochila", "caja", "cable", "mesa",
+    "sandía", "bus", "teatro", "cajón",
+    "para", "pila", "ola", "guitarra"
+)), "Allinmi!")

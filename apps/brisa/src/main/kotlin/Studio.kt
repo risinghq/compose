@@ -20,10 +20,10 @@ import com.risinghq.accounts.LearnerAccount
 
 @Composable
 fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, message: String, busy: Boolean,
+    tab: Int, selectTab: (Int) -> Unit,
     completed: (Course) -> Int, switch: (Course) -> Unit, login: (Boolean) -> Unit) {
     var step by remember { mutableIntStateOf(prefs.getInt("step", 0)) }
     var misses by remember { mutableStateOf(prefs.getStringSet("misses", emptySet()).orEmpty().map(String::toInt).toSet()) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     var session by rememberSaveable { mutableStateOf<IntArray?>(null) }
     var practicing by rememberSaveable { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
@@ -117,6 +117,6 @@ fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, m
                 }
             }
         }
-        Navigation(tab) { tab = it }
+        Navigation(tab, selectTab)
     }
 }

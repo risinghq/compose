@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -70,8 +71,9 @@ class MainActivity : ComponentActivity() {
                     val course = courses.firstOrNull { it.tag == tag } ?: spanish
                     val owner = account?.id ?: "guest"
                     fun progress(item: Course) = getSharedPreferences(item.progressFile(owner), MODE_PRIVATE)
+                    var tab by rememberSaveable(owner) { mutableIntStateOf(0) }
                     key(owner, course.tag) {
-                        Studio(course, progress(course), account, message, busy,
+                        Studio(course, progress(course), account, message, busy, tab, { tab = it },
                             completed = { progress(it).getInt("step", 0) },
                             switch = {
                                 tag = it.tag

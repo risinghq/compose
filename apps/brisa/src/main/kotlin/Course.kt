@@ -53,9 +53,14 @@ private fun translatedLine(text: String, original: Line): Line {
     return Line(tiles.joinToString(""), original.english, text.substringAfter('|'), tiles)
 }
 
+fun pictureWords(words: List<String>): List<Line> {
+    require(words.size == spanishWords.size)
+    return words.zip(spanishWords, ::translatedLine)
+}
+
 fun translatedCourse(name: String, tag: String, praise: String, words: List<String>, scripts: List<Script>): Course {
-    require(words.size == spanish.vocabulary.size && scripts.size == spanish.scenes.size)
-    val vocabulary = words.zip(spanish.vocabulary) { word, original -> translatedLine(word, original) }
+    require(scripts.size == spanish.scenes.size)
+    val vocabulary = pictureWords(words)
     val scenes = scripts.zip(spanish.scenes) { script, original ->
         require(script.lines.size == original.lines.size)
         val lines = script.lines.toList().zip(original.lines) { text, source -> translatedLine(text, source) }
