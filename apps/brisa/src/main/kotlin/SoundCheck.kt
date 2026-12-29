@@ -24,7 +24,7 @@ fun SoundCheck(index: Int, speaker: TextToSpeech?, next: () -> Unit) {
     val choices = rememberSaveable(index) { pictureChoices(index).toIntArray() }
     var selected by rememberSaveable(index) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(index) { mutableStateOf(false) }
-    val art = ImageBitmap.imageResource(R.drawable.vocabulary)
+    val art = ImageBitmap.imageResource(R.drawable.vocabulary_storybook)
 
     LaunchedEffect(index, speaker) { speaker?.playSpanish(word.spanish) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

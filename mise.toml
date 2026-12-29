@@ -1,0 +1,5 @@
+[tools]
+java = "temurin-25.0.5.1+2.0.LTS"
+
+[tasks.test]
+run = 'ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}" ./gradlew :apps:brisa:testDebugUnitTest :apps:brisa:assembleDebug'
