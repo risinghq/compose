@@ -28,6 +28,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val accounts = GoogleAccounts(this, clientId)
+        val profile = getSharedPreferences("active-profile", MODE_PRIVATE)
+        if (state.learner == null) {
+            profile.getString("id", null)?.let { id ->
+                state.learner = LearnerAccount(id, profile.getString("email", null).orEmpty())
+            }
+        }
         setContent {
             MaterialTheme(lightColorScheme(primary = teal, background = Color.White, surface = Color.White, onSurface = ink), typography = brisaType) {
                 Surface(Modifier.fillMaxSize()) {
@@ -35,14 +41,29 @@ class MainActivity : ComponentActivity() {
                     var message by remember { mutableStateOf("") }
                     var busy by remember { mutableStateOf(false) }
                     val account = state.learner
+                    LaunchedEffect(account?.id) {
+                        if (account == null || account.token != null) return@LaunchedEffect
+                        busy = true
+                        try {
+                            val fresh = accounts.signIn(restoring = true)
+                            if (fresh.id == account.id) state.learner = fresh
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            message = "Your progress is available offline."
+                        } finally {
+                            busy = false
+                        }
+                    }
                     val preferences = getSharedPreferences("radio-${account?.id ?: "guest"}", MODE_PRIVATE)
                     key(account?.id) {
-                        Studio(preferences, account, message, busy) {
+                        Studio(preferences, account, message, busy) { signOut ->
                             busy = true
                             scope.launch {
                                 try {
-                                    if (account == null) {
+                                    if (!signOut) {
                                         val learner = accounts.signIn()
+                                        require(account == null || learner.id == account.id)
                                         val guest = getSharedPreferences("radio-guest", MODE_PRIVATE)
                                         val target = getSharedPreferences("radio-${learner.id}", MODE_PRIVATE)
                                         val progress = maxOf(guest.getInt("step", 0), target.getInt("step", 0))
@@ -50,9 +71,11 @@ class MainActivity : ComponentActivity() {
                                             target.getStringSet("misses", emptySet()).orEmpty()
                                         target.edit().putInt("step", progress).putStringSet("misses", misses).apply()
                                         guest.edit().remove("step").remove("misses").apply()
+                                        profile.edit().putString("id", learner.id).putString("email", learner.email).apply()
                                         state.learner = learner
                                     } else {
                                         accounts.signOut()
+                                        profile.edit().clear().apply()
                                         state.learner = null
                                     }
                                     message = ""

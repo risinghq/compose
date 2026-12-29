@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.risinghq.accounts.LearnerAccount
 
 @Composable
-fun Studio(prefs: SharedPreferences, account: LearnerAccount?, message: String, busy: Boolean, login: () -> Unit) {
+fun Studio(prefs: SharedPreferences, account: LearnerAccount?, message: String, busy: Boolean, login: (Boolean) -> Unit) {
     var step by remember { mutableIntStateOf(prefs.getInt("step", 0)) }
     var misses by remember { mutableStateOf(prefs.getStringSet("misses", emptySet()).orEmpty().map(String::toInt).toSet()) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -28,12 +28,11 @@ fun Studio(prefs: SharedPreferences, account: LearnerAccount?, message: String, 
     var failed by remember { mutableStateOf(false) }
     var attempts by remember { mutableIntStateOf(0) }
     val current = starts.indexOfLast { it <= step }
-    val tabs = listOf("Journey", "Review", "Profile")
 
     LaunchedEffect(account, step, attempts) {
-        if (account == null) return@LaunchedEffect
+        val token = account?.token ?: return@LaunchedEffect
         syncing = true
-        val result = syncProgress(account.token, step)
+        val result = syncProgress(token, step)
         syncing = false
         failed = result == null
         if (result != null && result > step && result <= course.size) {
@@ -89,12 +88,16 @@ fun Studio(prefs: SharedPreferences, account: LearnerAccount?, message: String, 
                             modifier = Modifier.fillMaxWidth().height(10.dp), trackColor = lineColor)
                         Text(when {
                             account == null -> "Sign in with Google to save your place across devices. Missed lines stay on this phone."
+                            account.token == null -> "Reconnect Google to sync your progress."
                             syncing -> "Saving progress…"
                             failed -> "Saved locally. If retry fails, sign out and back in."
                             else -> "Progress synced"
                         }, color = quiet)
                         if (failed) TextButton(onClick = { attempts++ }) { Text("Retry") }
-                        Action(if (account == null) "Sign in with Google" else "Sign out", !busy, login)
+                        if (account != null && account.token == null) {
+                            Action("Reconnect Google", !busy) { login(false) }
+                        }
+                        Action(if (account == null) "Sign in with Google" else "Sign out", !busy) { login(account != null) }
                         if (message.isNotEmpty()) Text(message)
                     }
                 }
