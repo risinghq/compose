@@ -105,7 +105,7 @@ private fun Turn(task: Task, speaker: TextToSpeech?, onMiss: () -> Unit, next: (
     }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Maru(Cue.Listening, Modifier.size(94.dp))
+        Maru(if (checked && correct) Cue.Cheer else if (checked) Cue.Think else Cue.Listening, Modifier.size(94.dp))
         Surface(color = mist, shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 3.dp)) {
             Text(when {
                 task.mode == Mode.Read -> task.line.spanish
@@ -161,7 +161,6 @@ private fun Turn(task: Task, speaker: TextToSpeech?, onMiss: () -> Unit, next: (
     AnimatedVisibility(checked, enter = expandVertically() + fadeIn()) {
         Surface(color = if (correct) Color(0xffb9edda) else Color(0xffffdacb), shape = MaterialTheme.shapes.large) {
             Row(Modifier.fillMaxWidth().padding(12.dp)) {
-                Maru(if (correct) Cue.Cheer else Cue.Think, Modifier.size(84.dp))
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(if (correct) "¡Muy bien!" else "Look again", fontWeight = FontWeight.Bold)
                 Text(task.answer)

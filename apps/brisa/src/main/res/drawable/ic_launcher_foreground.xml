@@ -1,11 +1,3 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#152E4E" android:pathData="M26,57C26,10 82,10 82,57L77,57C77,16 31,16 31,57Z"/>
-    <path android:fillColor="#366581" android:strokeColor="#152E4E" android:strokeWidth="2"
-        android:pathData="M29,56C29,22 79,22 79,56C79,89 29,89 29,56Z"/>
-    <path android:fillColor="#FF7057" android:strokeColor="#152E4E" android:strokeWidth="2"
-        android:pathData="M25,51a5,5 0,0 1,10 0v10a5,5 0,0 1,-10 0ZM73,51a5,5 0,0 1,10 0v10a5,5 0,0 1,-10 0Z"/>
-    <path android:fillColor="#FFFCF5" android:pathData="M39,52a5,5 0,1 1,10 0a5,5 0,1 1,-10 0M59,52a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"/>
-    <path android:fillColor="#98CDD2" android:pathData="M54,59C39,50 34,75 54,70C74,75 69,50 54,59Z"/>
-    <path android:fillColor="#152E4E" android:pathData="M41,52a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0M61,52a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0M49,60C49,56 59,56 59,60Q54,67 49,60Z"/>
-</vector>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/maru_face"
+    android:inset="19%" />
