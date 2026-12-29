@@ -3,7 +3,6 @@ package com.risinghq.brisa
 import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,7 +23,7 @@ fun SoundCheck(index: Int, speaker: TextToSpeech?, next: () -> Unit) {
     val choices = rememberSaveable(index) { pictureChoices(index).toIntArray() }
     var selected by rememberSaveable(index) { mutableIntStateOf(-1) }
     var checked by rememberSaveable(index) { mutableStateOf(false) }
-    val art = ImageBitmap.imageResource(R.drawable.vocabulary_storybook)
+    val art = ImageBitmap.imageResource(R.drawable.vocabulary_coast)
 
     LaunchedEffect(index, speaker) { speaker?.playSpanish(word.spanish) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -43,27 +42,9 @@ fun SoundCheck(index: Int, speaker: TextToSpeech?, next: () -> Unit) {
                 choices.toList().chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { id ->
-                            val color = when {
-                                checked && id == index -> Color(0xff00895e)
-                                checked && id == selected -> Color(0xffd54c24)
-                                id == selected -> teal
-                                else -> lineColor
-                            }
-                            Surface(onClick = { if (!checked) selected = id },
-                                color = Color(0xfffefaf4),
-                                border = BorderStroke(if (id == selected) 3.dp else 2.dp, color),
-                                shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f)) {
-                                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Canvas(Modifier.size(pictureSize)) {
-                                        val cell = IntSize(art.width / 4, art.height / 4)
-                                        val side = size.minDimension.toInt()
-                                        drawImage(art, IntOffset(id % 4 * cell.width, id / 4 * cell.height), cell,
-                                            IntOffset((size.width.toInt() - side) / 2, 0), IntSize(side, side),
-                                            filterQuality = FilterQuality.High)
-                                    }
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(vocabulary[id].english, style = brisaType.labelLarge)
-                                }
+                            PictureChoice(art, id, pictureSize, selected = selected == id,
+                                checked = checked, correct = id == index, modifier = Modifier.weight(1f)) {
+                                selected = id
                             }
                         }
                     }
