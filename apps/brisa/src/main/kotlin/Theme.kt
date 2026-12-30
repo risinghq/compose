@@ -41,16 +41,17 @@ val brisaType = Typography(
 )
 
 @Composable
-fun Action(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun Action(label: String, enabled: Boolean = true, face: Color = teal,
+           edge: Color = Color(0xff004698), onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val lift by animateDpAsState(if (pressed || !enabled) 0.dp else 4.dp, tween(85))
     val shape = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxWidth().background(if (enabled) Color(0xff004698) else mist, shape)
+    Box(Modifier.fillMaxWidth().background(if (enabled) edge else mist, shape)
         .clickable(interactionSource = interaction, indication = null, enabled = enabled,
             role = Role.Button, onClick = onClick)) {
         Box(Modifier.fillMaxWidth().padding(top = 4.dp - lift, bottom = lift)
-            .background(if (enabled) teal else mist, shape).heightIn(min = 56.dp).padding(12.dp),
+            .background(if (enabled) face else mist, shape).heightIn(min = 56.dp).padding(12.dp),
             contentAlignment = Alignment.Center) {
             Text(label, style = brisaType.titleMedium, textAlign = TextAlign.Center,
                 color = if (enabled) Color.White else quiet)

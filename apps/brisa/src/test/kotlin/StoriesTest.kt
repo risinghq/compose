@@ -26,4 +26,12 @@ class StoriesTest {
         assertEquals(107L, nextReview(100, 2))
         assertEquals(130L, nextReview(100, 15))
     }
+
+    @Test fun spotlightResumesThenAdvancesAndAllowsReplay() {
+        val previous = mysteries[2]
+        assertEquals(previous, mysteries.nextStory(previous.id) { false })
+        assertEquals(mysteries[1], mysteries.nextStory(previous.id) { it != mysteries[1] })
+        assertEquals(previous, mysteries.nextStory(previous.id) { true })
+        assertEquals(mysteries.first(), mysteries.nextStory("removed") { false })
+    }
 }

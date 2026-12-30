@@ -62,3 +62,10 @@ val mysteries = listOf(
             Phrase(447740, "I probably should have", "Probablemente debí", "Con un participio, evalúa una decisión pasada.", "I probably should have called.")),
         "Pearl perdió un diente de leche. En el Reino Unido lo dejaría bajo la almohada. ¿Dónde lo dejabas tú?", 544640)
 )
+
+fun List<Story>.nextStory(last: String?, completed: (Story) -> Boolean): Story {
+    val previous = firstOrNull { it.id == last }
+    if (previous != null && !completed(previous)) return previous
+
+    return firstOrNull { !completed(it) } ?: previous ?: first()
+}
