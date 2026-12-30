@@ -46,6 +46,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
+            var classic by rememberSaveable { mutableStateOf(false) }
+            if (!classic) {
+                Oido { classic = true }
+                return@setContent
+            }
+            androidx.activity.compose.BackHandler { classic = false }
             MaterialTheme(lightColorScheme(primary = teal, background = Color.White, surface = Color.White, onSurface = ink), typography = brisaType) {
                 Surface(Modifier.fillMaxSize()) {
                     val scope = rememberCoroutineScope()
