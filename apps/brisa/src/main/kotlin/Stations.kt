@@ -61,67 +61,6 @@ fun Stations(page: String, navigate: (String) -> Unit) {
 }
 
 @Composable
-fun StationHeader(audio: ListeningService) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Oído", Modifier.weight(1f), style = brisaType.displaySmall, color = purple)
-        val count = audio.completedStories()
-        Text("★   $count / ${audio.catalogue.size} historias", Modifier.background(soft, CircleShape)
-            .padding(horizontal = 14.dp, vertical = 8.dp), style = brisaType.labelMedium, color = grape)
-    }
-}
-
-@Composable
-fun Spotlight(audio: ListeningService, story: Story, open: (Story) -> Unit, resume: (Story) -> Unit) {
-    val position = audio.prefs.getInt(story.id, 0)
-    val background = Brush.linearGradient(listOf(Color(0xff5538cb), Color(0xff302369)))
-    Column(Modifier.fillMaxWidth().background(background, curve).padding(17.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (position > 0) "EN CURSO" else "TU MISIÓN", color = lime,
-                    style = brisaType.labelMedium, letterSpacing = 1.sp)
-                Text(story.title, color = Color.White, style = brisaType.headlineSmall)
-                Text("${story.level}    •    ${clockText(story.duration)}", color = soft, style = brisaType.labelLarge)
-            }
-            Radio(Mood.Ready, Modifier.size(110.dp))
-        }
-        if (position > 0) Meter(position.toFloat() / story.duration)
-
-        Action(if (position > 0) "▶   Continuar desde ${clockText(position)}" else "▶   Escuchar historia",
-            face = Color(0xff04746b), edge = Color(0xff003f43)) { resume(story) }
-        TextButton({ open(story) }, Modifier.fillMaxWidth()) {
-            Text("Ver pistas y escuchar con guía   →", color = Color.White)
-        }
-    }
-}
-
-@Composable
-fun Episode(audio: ListeningService, story: Story, index: Int, featured: Story, open: (Story) -> Unit) {
-    val done = audio.prefs.getBoolean("done.${story.id}", false)
-    val position = audio.prefs.getInt(story.id, 0)
-    val active = story == featured
-    val marker = if (active) purple else if (done) lime else soft
-
-    Row(Modifier.fillMaxWidth().drawBehind {
-        val start = if (index == 0) center.y else -6.dp.toPx()
-        val end = if (index == audio.catalogue.lastIndex) center.y else size.height + 6.dp.toPx()
-        val x = 17.dp.toPx()
-        drawLine(soft, Offset(x, start), Offset(x, end), 5.dp.toPx())
-    }.clip(curve).clickable { open(story) }.padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(34.dp).background(marker, CircleShape), contentAlignment = Alignment.Center) {
-            Text(if (done) "✓" else "${index + 1}", style = brisaType.titleMedium, color = if (active) Color.White else grape)
-        }
-        Cover(story, Modifier.size(78.dp, 74.dp).clip(RoundedCornerShape(18.dp)))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(story.title, style = brisaType.titleMedium)
-            Text("${story.level}   •   ${clockText(story.duration)}", color = quiet, style = brisaType.labelMedium)
-            if (position > 0) Meter(position.toFloat() / story.duration)
-        }
-    }
-}
-
-@Composable
 fun Meter(value: Float) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(value) { progress.animateTo(value.coerceIn(0f, 1f), tween(420)) }
@@ -145,12 +84,11 @@ fun Progress(audio: ListeningService) {
         Radio(if (daily >= 3) Mood.Celebrate else Mood.Ready, Modifier.size(154.dp))
         Text(if (daily >= 3) "¡Meta del día lograda!" else "Practica 3 expresiones hoy", style = brisaType.titleLarge)
         Meter(daily / 3f)
-        Text(if (daily >= 3) "Expresiones practicadas hoy: $daily" else "$daily de 3 expresiones hoy")
+        Text(if (daily < 3) "$daily de 3 hoy" else "$daily expresiones practicadas hoy")
         HorizontalDivider()
-        Heading("Tu recorrido")
+        Text("En total", style = brisaType.titleLarge)
         val finished = audio.completedStories()
         Text("$finished de ${audio.catalogue.size} historias completadas")
-        Meter(learned.toFloat() / total)
         Text("$learned de $total expresiones acertadas", style = brisaType.titleMedium)
     }
 }

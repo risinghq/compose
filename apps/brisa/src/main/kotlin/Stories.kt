@@ -22,11 +22,17 @@ fun List<Turn>.atTime(time: Int) = indexOfLast { it.start <= time }.coerceAtLeas
 fun nextPrompt(prompts: List<Prompt>, before: Int, now: Int) =
     prompts.firstOrNull { before < it.time && it.time <= now }
 
+fun listeningRate(positionMs: Int, fixed: Float?): Float {
+    if (fixed != null) return fixed
+    val step = (positionMs / 12_000).coerceIn(0, 10)
+    return (90 + step) / 100f
+}
+
 fun nextReview(day: Long, streak: Int) = day + listOf(1, 3, 7, 14, 30)[streak.coerceIn(0, 4)]
 
 val mysteries = listOf(
     Story("CAVmZQqudPE", "La lista más inútil del mundo", "B1+",
-        "Un piloto tiene las instrucciones de emergencia a la vista. Justo cuando más las necesita, no le sirven. Escucha cómo el grupo intenta descubrir por qué.",
+        "Un piloto tiene la lista de emergencia delante de los ojos. ¿Por qué no puede usarla cuando más la necesita?",
         "checklist   ·   lista de comprobación\ncockpit   ·   cabina del piloto\ncanopy   ·   cubierta de la cabina\nejector seat   ·   asiento eyectable",
         listOf(Prompt(93370, "¿Qué cambia al saber que es un avión militar?", "It might be…  ·  Podría ser…"),
             Prompt(177909, "¿Qué le pasará a la lista durante una emergencia?", "What if…?  ·  ¿Y si…?")),
@@ -44,7 +50,7 @@ val mysteries = listOf(
             Phrase(183340, "That was gonna be", "Esa iba a ser", "Gonna es la forma oral informal de going to. Con was expresa un plan anterior.", "That was gonna be my answer.")),
         "Los cortes dejaban pasar el humo con el que intentaban desinfectar las cartas. El tratamiento podía mancharlas.", 386160),
     Story("VkIjf793I_M", "Las noches naranjas de Hawái", "B2",
-        "Hasta 2012, en un condado de Hawái todas las farolas nuevas usaban una tecnología antigua. Busca la conexión entre el color de la calle y el cielo.",
+        "En Hawái elegían farolas antiguas que teñían la calle de naranja. ¿Qué querían ver en el cielo?",
         "streetlamp   ·   farola\nsodium   ·   sodio\nwavelength   ·   longitud de onda",
         listOf(Prompt(97300, "¿Qué tiene de especial la luz de estas farolas?", "It makes things look…  ·  Hace que las cosas se vean…"),
             Prompt(352900, "¿Quién necesitaría oscuridad en un volcán?", "My guess is…  ·  Creo que…")),
@@ -53,7 +59,7 @@ val mysteries = listOf(
             Phrase(143340, "I’m wondering if", "Me pregunto si", "Propone una posibilidad de forma indirecta. El sujeto va antes del verbo.", "I’m wondering if we missed a clue.")),
         "Los observatorios podían filtrar la luz del sodio para ver mejor el cielo nocturno.", 502830),
     Story("4w3v5C-ToSs", "Una zapatilla, un vaso y un perro", "B2",
-        "Pearl vuelve a casa después de jugar al hockey. En Sudáfrica busca una zapatilla. En Argentina necesitaría un vaso de agua. ¿Qué buscaría en el Reino Unido?",
+        "Tras jugar al hockey, Pearl busca una zapatilla. En Argentina buscaría un vaso de agua. ¿Qué se le ha caído?",
         "slipper   ·   zapatilla de casa\nfetch   ·   ir a buscar\ncontainer   ·   recipiente",
         listOf(Prompt(189820, "¿Qué tienen en común los países que mencionan?", "They all have…  ·  Todos tienen…"),
             Prompt(288540, "¿Qué objeto podría servir de recipiente?", "It could be…  ·  Podría ser…")),

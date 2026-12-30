@@ -35,7 +35,9 @@ class ListeningService : Service() {
     var guided by mutableStateOf(false)
     var question by mutableStateOf<Prompt?>(null)
     var finished by mutableStateOf(false)
-    var speed by mutableFloatStateOf(1f)
+    var fixedSpeed by mutableStateOf<Float?>(null)
+        private set
+    var speed by mutableFloatStateOf(listeningRate(0, null))
         private set
     private var until: Int? = null
     private var resumePoint = 0
@@ -46,6 +48,7 @@ class ListeningService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        fixedSpeed = prefs.getFloat("fixedSpeed", 0f).takeIf { it > 0f }
         catalogue = (importedStories() + mysteries).distinctBy { it.id }
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -113,6 +116,7 @@ class ListeningService : Service() {
         if (Build.VERSION.SDK_INT >= 26) player?.seekTo(position.toLong(), MediaPlayer.SEEK_CLOSEST)
         else player?.seekTo(position)
         save()
+        updateSpeed()
     }
 
     fun sample(index: Int) {
@@ -121,12 +125,27 @@ class ListeningService : Service() {
         until = cue.end
         player?.seekTo(cue.start)
         position = cue.start
+        updateSpeed()
         play()
     }
 
-    fun changeSpeed(value: Float) {
-        speed = value
-        if (playing) player?.playbackParams = PlaybackParams().setSpeed(speed)
+    fun changeSpeed(value: Float?) {
+        fixedSpeed = value
+        prefs.edit().putFloat("fixedSpeed", value ?: 0f).apply()
+        updateSpeed()
+    }
+
+    private fun parameters() = PlaybackParams().setPitch(1f).setSpeed(speed)
+
+    private fun updateSpeed() {
+        val rate = listeningRate(position, fixedSpeed)
+        if (speed == rate) return
+        speed = rate
+
+        if (playing) {
+            player?.playbackParams = parameters()
+            updateSession(true)
+        }
     }
 
     private fun save() {
@@ -145,6 +164,7 @@ class ListeningService : Service() {
             pause()
             return
         }
+        updateSpeed()
         if (now - lastSave >= 3000) save()
         handler.postDelayed(::tick, 70)
     }
@@ -160,7 +180,7 @@ class ListeningService : Service() {
             publish(false)
             return
         }
-        current.playbackParams = PlaybackParams().setSpeed(speed)
+        current.playbackParams = parameters()
         current.start()
         playing = true
         handler.postDelayed(::tick, 70)
@@ -174,6 +194,7 @@ class ListeningService : Service() {
         if (until != null) {
             until = null
             position = resumePoint
+            updateSpeed()
             player?.seekTo(position)
         }
         save()
@@ -181,12 +202,16 @@ class ListeningService : Service() {
         publish(false)
     }
 
-    private fun publish(active: Boolean) {
+    private fun updateSession(active: Boolean) {
         session.isActive = active
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_SEEK_TO)
             .setState(if (active) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                 position.toLong(), speed).build())
+    }
+
+    private fun publish(active: Boolean) {
+        updateSession(active)
         if (!active) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()

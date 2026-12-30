@@ -34,4 +34,14 @@ class StoriesTest {
         assertEquals(previous, mysteries.nextStory(previous.id) { true })
         assertEquals(mysteries.first(), mysteries.nextStory("removed") { false })
     }
+
+    @Test fun gradualPlaybackFollowsTheRecordingAndRespectsFixedSpeed() {
+        assertEquals(.90f, listeningRate(0, null))
+        assertEquals(.90f, listeningRate(11999, null))
+        assertEquals(.91f, listeningRate(12000, null))
+        assertEquals(.95f, listeningRate(60000, null))
+        assertEquals(1f, listeningRate(120000, null))
+        assertEquals(1f, listeningRate(500000, null))
+        assertEquals(.85f, listeningRate(500000, .85f))
+    }
 }

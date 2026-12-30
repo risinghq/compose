@@ -9,7 +9,8 @@ import kotlinx.coroutines.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.pager.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -106,7 +107,7 @@ private fun Library(audio: ListeningService, classic: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 54.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton({ back() }) { Text("‹  Volver") }
-                Kicker("LATERAL   /   ${selected.level}")
+                Text(selected.title, Modifier.weight(1f), textAlign = TextAlign.End, style = brisaType.titleSmall)
             }
         }
 
@@ -114,15 +115,11 @@ private fun Library(audio: ListeningService, classic: () -> Unit) {
             (fadeIn() + slideInVertically { it / 16 }) togetherWith fadeOut()
         }, label = "Screen") { destination ->
             when (destination) {
-                "home" -> Home(audio, classic, { item ->
-                    id = item.id
-                    navigate("intro")
-                }, { item -> start(item, audio.prefs.getBoolean("guide.${item.id}", false)) })
-                "intro" -> Intro(selected, audio.prefs.getInt(selected.id, 0)) { start(selected, it) }
+                "home" -> Home(audio, classic, ::start)
                 "listen" -> if (audio.story == selected) Listening(audio, selected) { navigate("study") }
-                    else LaunchedEffect(selected) { page = "intro" }
+                    else LaunchedEffect(selected) { page = "home" }
                 "study" -> if (audio.story == selected) Study(audio, selected) { navigate("progress") }
-                    else LaunchedEffect(selected) { page = "intro" }
+                    else LaunchedEffect(selected) { page = "home" }
                 "review" -> ReviewDeck(audio)
                 "progress" -> Progress(audio)
             }
@@ -132,7 +129,9 @@ private fun Library(audio: ListeningService, classic: () -> Unit) {
 }
 
 @Composable
-private fun Home(audio: ListeningService, classic: () -> Unit, open: (Story) -> Unit, resume: (Story) -> Unit) {
+private fun Home(audio: ListeningService, classic: () -> Unit, start: (Story, Boolean) -> Unit) {
+    var options by rememberSaveable { mutableStateOf(false) }
+    val pager = rememberPagerState(initialPage = audio.catalogue.indexOf(audio.featured())) { audio.catalogue.size }
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -142,42 +141,72 @@ private fun Home(audio: ListeningService, classic: () -> Unit, open: (Story) -> 
             if (story == null) message = "No se pudo añadir. Comprueba el archivo o si ya existe."
             else {
                 audio.catalogue = (listOf(story) + audio.catalogue).distinctBy { it.id }
-                message = "Añadida: " + story.title
+                pager.scrollToPage(0)
+                options = false
             }
         }
     }
-    val featured = audio.featured()
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(18.dp)) {
-        item { StationHeader(audio) }
-        item { Spotlight(audio, featured, open, resume) }
-        item { Heading("Ruta de misterios") }
-        itemsIndexed(audio.catalogue, key = { _, story -> story.id }) { index, story ->
-            Episode(audio, story, index, featured, open)
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
+                enabled = pager.currentPage > 0) { Text("‹", fontSize = 30.sp) }
+            Text("Misterio ${pager.currentPage + 1} de ${pager.pageCount}", Modifier.weight(1f),
+                textAlign = TextAlign.Center, style = brisaType.titleMedium)
+            TextButton({ scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(pager.pageCount - 1)) } },
+                enabled = pager.currentPage < pager.pageCount - 1) { Text("›", fontSize = 30.sp) }
         }
-        item {
-            TextButton({ picker.launch(arrayOf("application/zip")) }, Modifier.padding(horizontal = 14.dp)) {
-                Text("Importar historia (.zip)")
-            }
-            if (message.isNotEmpty()) Text(message, Modifier.padding(horizontal = 20.dp))
-            TextButton(classic, Modifier.padding(horizontal = 14.dp)) { Text("Cursos anteriores de Brisa  ↗") }
+        HorizontalPager(pager, Modifier.weight(1f), key = { audio.catalogue[it].id }) { index ->
+            Mystery(audio, audio.catalogue[index], start)
         }
+        TextButton({ options = true }, Modifier.fillMaxWidth()) { Text("Biblioteca") }
     }
+
+    if (options) AlertDialog(onDismissRequest = { options = false }, title = { Heading("Biblioteca") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                audio.catalogue.forEachIndexed { index, story ->
+                    TextButton({
+                        options = false
+                        scope.launch { pager.scrollToPage(index) }
+                    }) { Text(story.title + if (audio.prefs.getBoolean("done.${story.id}", false)) "  ✓" else "") }
+                }
+                HorizontalDivider()
+                TextButton({ picker.launch(arrayOf("application/zip")) }) { Text("Importar historia (.zip)") }
+                if (message.isNotEmpty()) Text(message)
+                TextButton(classic) { Text("Cursos anteriores de Brisa  ↗") }
+            }
+        }, confirmButton = { TextButton({ options = false }) { Text("Cerrar") } })
 }
 
 @Composable
-private fun Intro(item: Story, progress: Int, start: (Boolean) -> Unit) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Cover(item, Modifier.fillMaxWidth().aspectRatio(2.5f).clip(curve))
-        Heading(item.title)
-        Text(item.setup, style = MaterialTheme.typography.bodyLarge)
-        Column(Modifier.fillMaxWidth().background(soft, curve).padding(18.dp)) {
-            Kicker("ANTES DE ESCUCHAR")
-            Spacer(Modifier.height(8.dp))
-            Text(item.vocabulary, lineHeight = 26.sp)
-        }
-        Primary(if (progress > 0) "Continuar desde ${clockText(progress)}" else "Escuchar de corrido") { start(false) }
-        OutlinedButton({ start(true) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Con guía  ·  2 pausas para pensar") }
-        Text("Audio y subtítulos en inglés · Lateral with Tom Scott", style = MaterialTheme.typography.bodySmall)
+private fun Mystery(audio: ListeningService, item: Story, start: (Story, Boolean) -> Unit) {
+    val position = audio.prefs.getInt(item.id, 0)
+    var clues by rememberSaveable { mutableStateOf(false) }
+    val guided = audio.prefs.getBoolean("guide.${item.id}", true)
+    val label = when {
+        position > 0 -> "Continuar desde ${clockText(position)}"
+        audio.prefs.getBoolean("done.${item.id}", false) -> "Volver a escuchar"
+        else -> "Escuchar el misterio"
     }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Cover(item, Modifier.fillMaxWidth().aspectRatio(1.4f).clip(curve))
+                Radio(Mood.Ready, Modifier.align(Alignment.BottomEnd).offset(y = 18.dp).size(100.dp))
+            }
+            Text("${item.level}   •   ${clockText(item.duration)}   •   Lateral", style = brisaType.labelMedium, color = purple)
+            Text(item.title, style = brisaType.headlineLarge)
+            Text(item.setup, fontSize = 19.sp, lineHeight = 27.sp)
+            if (position > 0) Meter(position.toFloat() / item.duration)
+            TextButton({ clues = true }) { Text("Ver palabras clave") }
+        }
+        Spacer(Modifier.height(8.dp))
+        Primary("▶   $label") { start(item, guided) }
+    }
+    if (clues) AlertDialog(onDismissRequest = { clues = false },
+        title = { Heading("Palabras clave") },
+        text = { Text(item.vocabulary, lineHeight = 28.sp) },
+        confirmButton = { TextButton({ clues = false }) { Text("Volver") } })
 }

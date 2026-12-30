@@ -1,6 +1,8 @@
 package com.risinghq.brisa
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -11,6 +13,9 @@ import kotlin.math.max
 
 @Composable
 fun Cover(story: Story, modifier: Modifier) {
+    val scene = rememberInfiniteTransition(label = "Story artwork")
+    val drift by scene.animateFloat(-1f, 1f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing),
+        RepeatMode.Reverse), label = "Drift")
     Canvas(modifier.clipToBounds()) {
         val scale = max(size.width / 800, size.height / 400)
         translate(center.x, center.y) {
@@ -29,8 +34,8 @@ fun Cover(story: Story, modifier: Modifier) {
                     polygon(Color(0xff478b89), 0,270,140,175,330,300,610,190,800,265,800,400,0,400)
                     polygon(forest, 0,280,190,329,440,262,580,305,800,215,800,400,0,400)
                     when (art) {
-                        0 -> flight()
-                        1 -> rotate(-12f, Offset(400f,200f)) {
+                        0 -> translate(drift * 12f, -drift * 10f) { flight() }
+                        1 -> rotate(-12f + drift * 5f, Offset(400f,200f)) {
                             drawRect(paper, Offset(255f,100f), Size(290f,200f))
                             polygon(Color(0xffffcc87),255,300,400,170,545,300)
                             polygon(Color(0xffffe6bb),255,100,400,241,545,100)
@@ -42,11 +47,11 @@ fun Cover(story: Story, modifier: Modifier) {
                                 val y = if (x==376f) 80f else 175f
                                 drawLine(forest, Offset(x,370f), Offset(x,y),14f)
                                 drawLine(forest, Offset(x,y),Offset(x+62,y),14f)
-                                drawCircle(Color(0xffff9a33).copy(alpha=.32f),70f,Offset(x+62,y+15))
+                                drawCircle(Color(0xffff9a33).copy(alpha=.32f + drift * .09f),70f + drift * 9f,Offset(x+62,y+15))
                                 drawCircle(Color(0xffffcc52),25f,Offset(x+62,y+15))
                             }
                         }
-                        else -> rotate(-24f, Offset(400f,200f)) {
+                        else -> rotate(-24f + drift * 5f, Offset(400f,200f)) {
                             drawRoundRect(paper, Offset(238f,132f), Size(312f,146f),CornerRadius(73f))
                             drawRoundRect(Color(0xffd15b36), Offset(238f,132f), Size(187f,146f),CornerRadius(73f))
                             drawOval(forest,Offset(358f,135f),Size(83f,140f))
