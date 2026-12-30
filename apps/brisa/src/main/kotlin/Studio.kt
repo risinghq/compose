@@ -74,7 +74,7 @@ fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, m
             fadeIn(tween(200)) togetherWith fadeOut(tween(110))
         }) { page ->
             when (page) {
-                0 -> Journey(course, step) { session = it }
+                0 -> Journey(course, step, prefs) { session = it }
                 1 -> Review(course, step, misses, recall, pictures = { practicing = true }) { session = it }
                 else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {

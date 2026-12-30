@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
+import android.content.SharedPreferences
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -61,11 +62,19 @@ private fun StationBanner(course: Course, current: Int, scene: Scene?, action: S
 }
 
 @Composable
-fun Journey(course: Course, step: Int, play: (IntArray) -> Unit) {
-    var interview by rememberSaveable { mutableStateOf(false) }
-    if (interview && course == spanish) {
-        BackHandler { interview = false }
-        Interview { interview = false }
+fun Journey(course: Course, step: Int, prefs: SharedPreferences, play: (IntArray) -> Unit) {
+    var interview by rememberSaveable { mutableIntStateOf(-1) }
+    var finished by remember(prefs) { mutableStateOf(prefs.getStringSet("heard", emptySet()).orEmpty()) }
+    if (interview in radioSeries.indices && course == spanish) {
+        val recording = radioSeries[interview]
+        BackHandler { interview = -1 }
+        key(interview) {
+            Interview(recording, complete = {
+                finished = finished + recording.sourceSecond.toString()
+                prefs.edit().putStringSet("heard", finished).apply()
+            }, next = if (interview < radioSeries.lastIndex) ({ interview++ }) else null,
+                close = { interview = -1 })
+        }
         return
     }
     val starts = course.starts
@@ -83,12 +92,23 @@ fun Journey(course: Course, step: Int, play: (IntArray) -> Unit) {
                 else (step until starts[current + 1]).toList().toIntArray())
         }
         if (course == spanish) {
-            StationBanner(course, current, scene, "▶  Play interview", true) { interview = true }
+            StationBanner(course, current, scene, "▶  Play interview", true) { interview = 0 }
         } else {
             StationBanner(course, current, scene, action, false, start)
         }
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (course == spanish) {
+                Text("Pez   ·   ${finished.size} of ${radioSeries.size} complete", style = brisaType.titleLarge)
+                radioSeries.forEachIndexed { index, recording ->
+                    val done = recording.sourceSecond.toString() in finished
+                    Row(Modifier.fillMaxWidth().clickable { interview = index }.heightIn(min = 50.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (done) "✓" else "0${index + 1}", color = teal, style = brisaType.labelLarge)
+                        Text(recording.title, Modifier.weight(1f).padding(horizontal = 14.dp), style = brisaType.titleMedium)
+                        Text(if (done) "Replay" else "Play", color = teal)
+                    }
+                    HorizontalDivider(color = lineColor)
+                }
                 Text("Guided practice", style = brisaType.labelLarge, color = teal)
                 Text(scene?.title ?: "Season complete", style = brisaType.titleLarge)
                 if (scene != null) Text(scene.goal, color = quiet)

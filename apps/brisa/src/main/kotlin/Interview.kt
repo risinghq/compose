@@ -19,21 +19,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
 
-private val excerpts = listOf(
-    0 to "¿Se había hecho en algún disco eso?",
-    2350 to "¿En qué disco se había hecho?",
-    4350 to "Lo hiciste en el primer disco…",
-    6200 to "¿En tu primer disco hicimos eso?",
-    7540 to "Grabamos la base…",
-    9200 to "[Several voices overlap]",
-    11680 to "¿Qué te pasa?",
-    12940 to "Yo grabé en vivo, querido."
-)
-
 @Composable
-fun Interview(close: () -> Unit) {
+fun Interview(recording: Recording, complete: () -> Unit, next: (() -> Unit)?, close: () -> Unit) {
     val context = LocalContext.current
-    val player = remember(context) { MediaPlayer.create(context, R.raw.pez) }
+    val player = remember(context) { MediaPlayer.create(context, recording.audio) }
     var position by rememberSaveable { mutableIntStateOf(0) }
     var playing by remember { mutableStateOf(false) }
     var captions by rememberSaveable { mutableStateOf(false) }
@@ -75,14 +64,14 @@ fun Interview(close: () -> Unit) {
             Text("RADIO MAR   /   ARGENTINA", style = brisaType.labelMedium, color = teal)
             TextButton(onClick = close) { Text("Close") }
         }
-        Text("Pez in the studio", style = brisaType.headlineLarge)
-        Text("The interviewer thinks recording each instrument separately is a first for the band. Listen for the pushback.")
+        Text(recording.title, style = brisaType.headlineLarge)
+        Text(recording.introduction)
         Surface(color = Color(0xff082643), contentColor = Color.White, shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pez   •   2011      ${position / 1000} s / 14 s", style = brisaType.labelMedium)
-                Waveform(position.toFloat() / duration)
+                Text("Pez   •   2011      ${position / 1000} s / ${duration / 1000} s", style = brisaType.labelMedium)
+                Waveform(recording.amplitudes, position.toFloat() / duration)
                 if (captions || player == null) {
-                    AnimatedContent(excerpts.last { position >= it.first }.second) {
+                    AnimatedContent(recording.captionAt(position)) {
                         Text(it, style = brisaType.titleMedium)
                     }
                 }
@@ -104,62 +93,52 @@ fun Interview(close: () -> Unit) {
                 }
             }
         }
-        InterviewQuestion(::play)
-        InterviewCredit()
+        InterviewQuestion(recording.prompts, ::play, complete, next, close)
+        InterviewCredit(recording.sourceSecond)
     }
 }
 
 @Composable
-private fun InterviewQuestion(replay: (Int) -> Unit) {
+private fun InterviewQuestion(prompts: List<ListeningPrompt>, replay: (Int) -> Unit,
+    complete: () -> Unit, next: (() -> Unit)?, close: () -> Unit) {
     var round by rememberSaveable { mutableIntStateOf(0) }
     var choice by rememberSaveable(round) { mutableIntStateOf(-1) }
-    val first = round == 0
-    val correct = if (first) 1 else 0
-    val cue = if (first) 2250 else 11500
-    val answers = if (first) listOf("Which instrument to record first", "Whether they’ve recorded this way before",
-        "Where to play their next concert") else listOf("He’s pushing back on a bandmate’s story",
-        "He’s asking if someone feels ill", "He’s introducing the next song")
+    val prompt = prompts[round]
+    val solved = choice == prompt.correct
 
-    Text(if (first) "What do they disagree about?" else "Why does he say “¿Qué te pasa?”",
-        style = brisaType.titleLarge)
-    answers.forEachIndexed { index, answer ->
-        PracticeChoice(index == choice, choice == correct, index == correct, Modifier.fillMaxWidth(), {
+    Text(prompt.question, style = brisaType.titleLarge)
+    prompt.answers.forEachIndexed { index, answer ->
+        PracticeChoice(index == choice, solved, index == prompt.correct, Modifier.fillMaxWidth(), {
             choice = index
+            if (index == prompt.correct && round == prompts.lastIndex) complete()
         }) { Text(answer, Modifier.padding(4.dp)) }
     }
-    if (choice == correct) {
-        Text(if (first) "Exactly. He goes from asking whether it happened to asking which album it happened on."
-            else "He’s challenging the other speaker. Listen to the emphasis on yo as he insists he recorded live.")
-        Text(if (first) "Se había hecho means “it had been done”. The interviewer is asking about an earlier session."
-            else "Try it aloud. Say “¿Qué te pasa?” once with concern and once in disbelief. What changes?", color = quiet)
-        if (first) Action("Catch the tone   ·   2 of 2") {
-            round = 1
-            replay(11500)
-        }
+    if (solved) {
+        Text(prompt.explanation)
+        if (round < prompts.lastIndex) Action("Listen again   ·   2 of 2") {
+            round++
+            replay(prompts[round].cue)
+        } else if (next != null) Action("Next clip", onClick = next)
+        else Action("Back to Radio Mar", onClick = close)
     } else if (choice >= 0) {
-        Text(if (first) "Listen for algún disco, then qué disco. What changed between the questions?"
-            else "Listen to the words just after the question. What is he insisting on?", color = quiet)
+        Text(prompt.hint, color = quiet)
     }
-    TextButton(onClick = { replay(cue) }) { Text(if (first) "Replay the follow-up" else "Replay the last 3 seconds") }
+    TextButton(onClick = { replay(prompt.cue) }) { Text("Replay the clue") }
 }
 
 @Composable
-private fun InterviewCredit() {
+private fun InterviewCredit(second: Int) {
     val uri = LocalUriHandler.current
     Text("Pez Entrevista Inédita (2011) · Lean Falcón. Audio excerpt, trimmed and normalized. Captions abridged.",
         style = brisaType.bodySmall, color = quiet)
     Row {
-        TextButton(onClick = { uri.openUri("https://www.youtube.com/watch?v=36o-FcV55q0&t=18s") }) { Text("Original interview") }
+        TextButton(onClick = { uri.openUri("https://www.youtube.com/watch?v=36o-FcV55q0&t=${second}s") }) { Text("Original interview") }
         TextButton(onClick = { uri.openUri("https://creativecommons.org/licenses/by/3.0/") }) { Text("CC BY 3.0") }
     }
 }
 
-// Mean absolute sample amplitudes across equal intervals of the Pez excerpt.
-private val levels = intArrayOf(35,46,46,45,41,42,40,33,20,34,39,49,27,22,14,26,48,35,
-    50,45,34,41,18,28,29,38,24,7,9,9,10,19,31,20,48,55,18,35,40,33,47,29,63,23,33,31,50,56,53,34,8,4)
-
 @Composable
-private fun Waveform(progress: Float) {
+private fun Waveform(levels: IntArray, progress: Float) {
     Canvas(Modifier.fillMaxWidth().height(62.dp)) {
         val width = size.width / levels.size
         levels.forEachIndexed { index, level ->
