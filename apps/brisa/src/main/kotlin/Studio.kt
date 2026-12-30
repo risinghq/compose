@@ -23,6 +23,11 @@ fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, m
     completed: (Course) -> Int, switch: (Course) -> Unit, login: (Boolean) -> Unit) {
     var step by remember { mutableIntStateOf(prefs.getInt("step", 0)) }
     var misses by remember { mutableStateOf(prefs.getStringSet("misses", emptySet()).orEmpty().map(String::toInt).toSet()) }
+    var recall by remember {
+        mutableStateOf(course.tasks.indices.filter { prefs.contains("due-$it") }.associateWith {
+            Recall(prefs.getInt("stage-$it", 0), prefs.getLong("due-$it", 0))
+        })
+    }
     var session by rememberSaveable { mutableStateOf<IntArray?>(null) }
     var practicing by rememberSaveable { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
@@ -52,9 +57,12 @@ fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, m
     if (queue != null) {
         BackHandler { session = null }
         Broadcast(course, queue, exit = { session = null }) { index, finished, firstTry ->
-            misses = if (firstTry) misses - index else misses + index
+            val record = (recall[index] ?: Recall()).after(firstTry, System.currentTimeMillis())
+            recall = recall + (index to record)
+            misses = if (record.stage > 0) misses - index else misses + index
             if (finished && index == step) step++
             prefs.edit().putInt("step", step)
+                .putLong("due-$index", record.due).putInt("stage-$index", record.stage)
                 .putStringSet("misses", misses.map(Int::toString).toSet()).apply()
         }
         return
@@ -67,7 +75,7 @@ fun Studio(course: Course, prefs: SharedPreferences, account: LearnerAccount?, m
         }) { page ->
             when (page) {
                 0 -> Journey(course, step) { session = it }
-                1 -> Review(course, step, misses, pictures = { practicing = true }) { session = it }
+                1 -> Review(course, step, misses, recall, pictures = { practicing = true }) { session = it }
                 else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("Your profile", style = brisaType.headlineLarge)

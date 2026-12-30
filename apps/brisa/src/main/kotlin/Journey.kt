@@ -1,5 +1,7 @@
 package com.risinghq.brisa
 
+import com.risinghq.brisa.illustrations.VocabularyPicture
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*

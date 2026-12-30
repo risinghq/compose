@@ -1,5 +1,11 @@
 package com.risinghq.brisa
 
+val studioVisit = listOf(
+    Line("Hola, soy Ana. ¿Trabajas en la radio?", "Hi, I’m Ana. Do you work at the radio station?"),
+    Line("Sí, soy Leo. ¿Necesitas ayuda?", "Yes, I’m Leo. Do you need help?"),
+    Line("Sí, con el programa.", "Yes, with the show.")
+)
+
 private val scenes = listOf(
     Scene("On the air", "Introduce yourself at Radio Mar", "Soy means I am. Use it for names and roles.", listOf(
         Line("Hola, soy Inés.", "Hi, I’m Inés."),

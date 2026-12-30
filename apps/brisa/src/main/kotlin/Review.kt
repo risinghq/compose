@@ -1,5 +1,6 @@
 package com.risinghq.brisa
 
+import com.risinghq.brisa.illustrations.VocabularyPicture
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,10 +15,23 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Review(course: Course, step: Int, misses: Set<Int>, pictures: () -> Unit, play: (IntArray) -> Unit) {
+fun Review(course: Course, step: Int, misses: Set<Int>, recall: Map<Int, Recall>, pictures: () -> Unit, play: (IntArray) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Review studio", style = brisaType.headlineLarge)
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(recall) {
+            while (true) {
+                now = System.currentTimeMillis()
+                val next = recall.values.map { it.due }.filter { it > now }.minOrNull() ?: break
+                kotlinx.coroutines.delay(next - now)
+            }
+        }
+        val due = dueTurns(recall, now)
+        if (due.isNotEmpty()) {
+            Text("Ready to revisit", style = brisaType.titleLarge)
+            Action("Practice ${due.size} due ${if (due.size == 1) "turn" else "turns"}") { play(due) }
+        }
         if (misses.isNotEmpty()) {
             Action(if (misses.size == 1) "Review 1 missed turn" else "Review ${misses.size} missed turns") {
                 play(misses.shuffled().toIntArray())
@@ -70,7 +84,7 @@ private fun PictureDictionary(course: Course) {
     }
     if (selected >= 0) {
         val word = course.vocabulary[selected]
-        val speaker = voice(course.tag)
+        val speaker = voice(course.tag)?.takeIf { it.available(word.target) }
         AlertDialog(onDismissRequest = { selected = -1 }, containerColor = Color.White,
             title = { Text(word.english, style = brisaType.headlineSmall) },
             text = {

@@ -1,6 +1,5 @@
 package com.risinghq.brisa
 
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,13 +13,9 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.*
 
-fun TextToSpeech.playLine(text: String, speed: Float = 1f) {
-    setSpeechRate(speed)
-    speak(text, TextToSpeech.QUEUE_FLUSH, null, "lesson")
-}
 
 @Composable
-fun SoundCheck(course: Course, index: Int, speaker: TextToSpeech?, next: () -> Unit) {
+fun SoundCheck(course: Course, index: Int, speaker: LessonAudio?, next: () -> Unit) {
     val vocabulary = course.vocabulary
     val word = vocabulary[index]
     val choices = rememberSaveable(index) { course.pictureChoices(index).toIntArray() }
@@ -36,7 +31,7 @@ fun SoundCheck(course: Course, index: Int, speaker: TextToSpeech?, next: () -> U
             Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                 verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
                 Text("Find the picture", style = brisaType.headlineSmall)
-                WordPrompt(word, speaker)
+                WordPrompt(word, speaker?.takeIf { it.available(word.target) })
                 choices.toList().chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pair.forEach { id ->
@@ -64,7 +59,7 @@ fun SoundCheck(course: Course, index: Int, speaker: TextToSpeech?, next: () -> U
 }
 
 @Composable
-private fun WordPrompt(word: Line, speaker: TextToSpeech?) {
+private fun WordPrompt(word: Line, speaker: LessonAudio?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (speaker != null) {

@@ -1,38 +1,17 @@
 package com.risinghq.brisa
 
-import android.speech.tts.TextToSpeech
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.util.Locale
-
-@Composable
-internal fun voice(tag: String): TextToSpeech? {
-    val context = LocalContext.current
-    var ready by remember { mutableStateOf<TextToSpeech?>(null) }
-    DisposableEffect(context, tag) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                engine?.let { if (it.setLanguage(Locale.forLanguageTag(tag)) >= 0) ready = it }
-            }
-        }
-        onDispose { engine.shutdown() }
-    }
-    return ready
-}
 
 @Composable
 fun Broadcast(course: Course, queue: IntArray, exit: () -> Unit, grade: (Int, Boolean, Boolean) -> Unit) {
@@ -61,7 +40,11 @@ fun Broadcast(course: Course, queue: IntArray, exit: () -> Unit, grade: (Int, Bo
         }) { cursor ->
             when {
                 cursor < -words.size -> {
-                    Introduction(course.tasks[queue.first()].episode) { position = -words.size }
+                    val scene = course.tasks[queue.first()].episode
+                    Introduction(scene, speaker?.takeIf { audio -> scene.lines.all { audio.available(it.target) } }) { pictures ->
+                        speaker?.stop()
+                        position = if (pictures) -words.size else 0
+                    }
                 }
                 cursor < 0 -> SoundCheck(course, words[words.size + cursor], speaker) {
                     if (cursor == position) position++
@@ -72,11 +55,16 @@ fun Broadcast(course: Course, queue: IntArray, exit: () -> Unit, grade: (Int, Bo
                     Text("That’s a wrap!", style = brisaType.displaySmall)
                     Text("${queue.size} turns complete   ·   $errors corrections")
                     if (review.isNotEmpty()) Text("${review.size} turns revisited in your second take.")
+                    if (course == spanish && words.isNotEmpty() && queue.first() == 0) {
+                        Text("A new voice on air", style = brisaType.titleLarge)
+                        Text("Who needs help? Listen once, then tap a line to check.")
+                        Conversation(studioVisit, speaker?.takeIf { audio -> studioVisit.all { audio.available(it.target) } })
+                    }
                     Action("Back to the studio", onClick = exit)
                 }
                 else -> {
                     val index = if (cursor < queue.size) queue[cursor] else review[cursor - queue.size]
-                    Turn(course, course.tasks[index], speaker, onMiss = {
+                    Turn(course, course.tasks[index], speaker?.takeIf { it.available(course.tasks[index].line.target) }, onMiss = {
                         if (cursor == position) {
                             errors++
                             if (cursor < queue.size && index !in review) review += index
@@ -97,11 +85,10 @@ fun Broadcast(course: Course, queue: IntArray, exit: () -> Unit, grade: (Int, Bo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () -> Unit, next: (Boolean) -> Unit) {
+private fun Turn(course: Course, task: Task, speaker: LessonAudio?, onMiss: () -> Unit, next: (Boolean) -> Unit) {
     var answer by rememberSaveable { mutableStateOf("") }
     var checked by rememberSaveable { mutableStateOf(false) }
     var helped by rememberSaveable { mutableStateOf(false) }
-    var showScript by rememberSaveable { mutableStateOf(false) }
     val options = remember(task) { task.choices() }
     val words = rememberSaveable(task) { task.line.tiles.shuffled().toTypedArray() }
     var chosen by rememberSaveable { mutableStateOf(listOf<Int>()) }
@@ -130,7 +117,7 @@ private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () 
                 Surface(color = mist, shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 3.dp)) {
                     Text(when {
                         task.mode == Mode.Read -> task.line.display
-                        task.mode == Mode.Listen && speaker != null -> "Listen to the recording"
+                        task.mode == Mode.Listen && speaker != null -> "Listen and choose"
                         else -> task.line.english
                     }, Modifier.padding(16.dp), style = brisaType.titleMedium)
                 }
@@ -150,13 +137,9 @@ private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () 
             when (task.mode) {
                 Mode.Read, Mode.Listen -> options.forEach { option ->
                     val selected = option == answer
-                    OutlinedButton(enabled = !checked, onClick = { answer = option },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 55.dp), shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(2.dp, if (selected) teal else lineColor),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = if (selected) teal else ink, disabledContentColor = quiet,
-                            containerColor = if (selected) mist else Color.White)) {
-                        Text(option, Modifier.fillMaxWidth())
+                    PracticeChoice(selected, checked, option == task.answer,
+                        Modifier.fillMaxWidth().heightIn(min = 55.dp), { answer = option }) {
+                        Text(option, Modifier.fillMaxWidth().padding(5.dp))
                     }
                 }
                 Mode.Build -> {
@@ -186,15 +169,8 @@ private fun Turn(course: Course, task: Task, speaker: TextToSpeech?, onMiss: () 
                     label = { Text(course.name) }, modifier = Modifier.fillMaxWidth())
             }
 
-            TextButton(onClick = { showScript = !showScript }) {
-                Text(if (showScript) "Hide dialogue" else "Read the full dialogue")
-            }
-            AnimatedVisibility(showScript) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    scene.lines.forEachIndexed { i, line ->
-                        Text("${if (i % 2 == 0) "A" else "B"}   ${line.display}\n      ${line.english}")
-                    }
-                }
+            if (helped) {
+                Text(scene.hint, color = quiet, style = brisaType.bodyMedium)
             }
         }
         AnswerBar(answer.isNotBlank(), checked, correct, task.answer, task.feedbackDetail(), course.praise, check = {
