@@ -11,13 +11,13 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SpeakerPortrait(first: Boolean, speaking: Boolean) {
+fun SpeakerPortrait(first: Boolean, speaking: Boolean, modifier: Modifier = Modifier) {
     val mouth = if (speaking) {
         val pulse = rememberInfiniteTransition()
         val height by pulse.animateFloat(4f, 13f, infiniteRepeatable(tween(170), RepeatMode.Reverse))
         height
     } else 0f
-    Canvas(Modifier.size(42.dp)) {
+    Canvas(modifier.size(42.dp)) {
         val hair = if (first) Color(0xff472941) else Color(0xff242747)
         val skin = if (first) Color(0xffffb387) else Color(0xffcc7951)
         val shirt = if (first) Color(0xff008e9b) else Color(0xffde572c)

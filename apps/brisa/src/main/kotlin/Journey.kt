@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.imageResource
@@ -29,38 +32,74 @@ fun CourseHeader(course: Course, step: Int, completed: (Course) -> Int, switch: 
 }
 
 @Composable
-private fun Coast(cue: Cue) {
-    Box(Modifier.padding(horizontal = 18.dp).padding(top = 16.dp).fillMaxWidth().heightIn(max = 196.dp).aspectRatio(2.35f).clip(RoundedCornerShape(22.dp))) {
+private fun StationBanner(course: Course, current: Int, scene: Scene?, action: String, featured: Boolean, start: () -> Unit) {
+    val navy = Color(0xff082643)
+    Box(Modifier.fillMaxWidth().background(navy)) {
         Image(painterResource(R.drawable.coast), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Maru(cue, Modifier.align(Alignment.BottomCenter).fillMaxHeight(.94f).aspectRatio(1f))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            listOf(Color.Transparent, navy.copy(alpha = .35f), navy, navy))))
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("●  RADIO MAR", color = Color.White, style = brisaType.labelLarge,
+                    modifier = Modifier.background(navy, CircleShape).padding(14.dp, 7.dp))
+                Maru(if (scene == null) Cue.Cheer else Cue.Listening, Modifier.size(128.dp))
+            }
+            Text(if (featured) "ARGENTINA   /   INTERMEDIATE" else if (scene == null) "SEASON FINALE" else
+                "${course.name.uppercase()} LISTENING   /   ${current + 1} OF ${course.scenes.size}",
+                style = brisaType.labelLarge, color = Color(0xffa6edff))
+            Text(if (featured) "Wait, haven’t we done this?" else scene?.title ?: "Season complete!", style = brisaType.headlineLarge, color = Color.White)
+            Text(when {
+                featured -> "Hear Pez challenge a claim about their new album in a live interview."
+                scene == null -> "Revisit the voices of Radio Mar."
+                scene === spanish.scenes.first() -> "Two producers are planning a radio show in Lima. What do they agree to do next?"
+                else -> scene.goal
+            }, color = Color.White)
+            Spacer(Modifier.height(4.dp))
+            Action(action, onClick = start)
+        }
     }
 }
 
 @Composable
 fun Journey(course: Course, step: Int, play: (IntArray) -> Unit) {
+    var interview by rememberSaveable { mutableStateOf(false) }
+    if (interview && course == spanish) {
+        BackHandler { interview = false }
+        Interview { interview = false }
+        return
+    }
     val starts = course.starts
     val scenes = course.scenes
     val current = starts.indexOfLast { it <= step }
     val scene = scenes.getOrNull(current)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Coast(if (scene == null) Cue.Cheer else Cue.Welcome)
+        val action = when {
+            scene == null -> "Mix all episodes"
+            starts[current] == step -> "▶  Play episode"
+            else -> "Continue practice"
+        }
+        val start: () -> Unit = {
+            play(if (scene == null) course.tasks.indices.shuffled().take(24).toIntArray()
+                else (step until starts[current + 1]).toList().toIntArray())
+        }
+        if (course == spanish) {
+            StationBanner(course, current, scene, "▶  Play interview", true) { interview = true }
+        } else {
+            StationBanner(course, current, scene, action, false, start)
+        }
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("RADIO MAR    •    " + if (scene == null) "FINALE" else "EPISODE ${current + 1} OF ${scenes.size}",
-                color = teal, style = brisaType.labelMedium)
-            Text(scene?.title ?: "Season complete!", style = brisaType.headlineLarge)
-            Text(scene?.goal ?: "All twelve episodes are on the air.", color = quiet)
-            if (scene != null) {
+            if (course == spanish) {
+                Text("Guided practice", style = brisaType.labelLarge, color = teal)
+                Text(scene?.title ?: "Season complete", style = brisaType.titleLarge)
+                if (scene != null) Text(scene.goal, color = quiet)
+                OutlinedButton(onClick = start) { Text(action) }
+            }
+            if (scene != null && starts[current] < step) {
                 EpisodeProgress(course.episodes[current], step - starts[current])
+                TextButton(onClick = { play((starts[current] until starts[current + 1]).toList().toIntArray()) }) {
+                    Text("Replay from the beginning")
+                }
             }
-            Action(when {
-                scene == null -> "Mix all episodes"
-                starts[current] == step -> "Start episode"
-                else -> "Continue episode"
-            }) {
-                play(if (scene == null) course.tasks.indices.shuffled().take(24).toIntArray()
-                    else (step until starts[current + 1]).toList().toIntArray())
-            }
-            Spacer(Modifier.height(8.dp))
             Text(if (current == 0) "Up next" else "Season one", style = brisaType.titleLarge)
             val art = ImageBitmap.imageResource(R.drawable.vocabulary_coast)
             scenes.forEachIndexed { index, item ->

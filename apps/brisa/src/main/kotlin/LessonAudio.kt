@@ -28,6 +28,7 @@ internal fun voice(tag: String): LessonAudio? {
 class LessonAudio(private val context: Context, private val tag: String) {
     private val main = Handler(Looper.getMainLooper())
     private var engine: TextToSpeech? = null
+    private var cast = emptyList<android.speech.tts.Voice>()
     private var player: MediaPlayer? = null
     private var closed = false
     private var sequence = 0
@@ -47,6 +48,12 @@ class LessonAudio(private val context: Context, private val tag: String) {
                 if (closed) return@post
                 val voice = engine ?: return@post
                 if (status == TextToSpeech.SUCCESS && voice.setLanguage(Locale.forLanguageTag(tag)) >= 0) {
+                    val locale = Locale.forLanguageTag(tag)
+                    cast = voice.voices.orEmpty().filter {
+                        it.locale.language == locale.language && !it.isNetworkConnectionRequired &&
+                            "notInstalled" !in it.features.orEmpty()
+                    }.sortedWith(compareByDescending<android.speech.tts.Voice> { it.locale.country == locale.country }
+                        .thenByDescending { it.quality }.thenBy { it.name }).take(2)
                     voice.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(id: String) {}
                         override fun onDone(id: String) {
@@ -68,23 +75,26 @@ class LessonAudio(private val context: Context, private val tag: String) {
 
     fun available(text: String) = engine != null || text in clips
 
-    fun playAll(lines: List<Line>, active: (Int) -> Unit) {
+    fun playAll(lines: List<Line>, start: Int = 0, active: (Int) -> Unit) {
         stop()
         highlight = active
         fun play(index: Int) {
             if (index == lines.size) return stop()
             active(index)
-            playClip(lines[index].target, 1f) { play(index + 1) }
+            playClip(lines[index].target, 1f, index) {
+                val completed = sequence
+                main.postDelayed({ if (sequence == completed) play(index + 1) }, 320L)
+            }
         }
-        play(0)
+        play(start)
     }
 
-    fun playLine(text: String, speed: Float = 1f) {
+    fun playLine(text: String, speed: Float = 1f, turn: Int = 0) {
         stop()
-        playClip(text, speed) { stop() }
+        playClip(text, speed, turn) { stop() }
     }
 
-    private fun playClip(text: String, speed: Float, next: () -> Unit) {
+    private fun playClip(text: String, speed: Float, turn: Int, next: () -> Unit) {
         val id = ++sequence
         val clip = clips[text]
         if (clip != null) {
@@ -117,7 +127,10 @@ class LessonAudio(private val context: Context, private val tag: String) {
             }
         }
         advance = next
-        engine?.setSpeechRate(speed)
+        val second = turn % 2 == 1
+        cast.getOrNull(turn % 2)?.let { engine?.voice = it }
+        engine?.setPitch(if (cast.size == 2) 1f else if (second) .85f else 1.08f)
+        engine?.setSpeechRate(if (second) speed * .94f else speed)
         if (engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id.toString()) != TextToSpeech.SUCCESS) stop()
     }
 

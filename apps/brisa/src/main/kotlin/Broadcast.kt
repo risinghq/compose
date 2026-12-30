@@ -98,7 +98,7 @@ private fun Turn(course: Course, task: Task, speaker: LessonAudio?, onMiss: () -
 
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(task, speaker) {
-        if (task.mode == Mode.Listen || task.mode == Mode.Read) speaker?.playLine(task.line.target)
+        if (task.mode == Mode.Listen || task.mode == Mode.Read) speaker?.playLine(task.line.target, turn = task.turn)
     }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -126,7 +126,7 @@ private fun Turn(course: Course, task: Task, speaker: LessonAudio?, onMiss: () -
                 Row {
                     listOf("Play" to 1f, "Slow" to .65f).forEach { (label, rate) ->
                         TextButton(onClick = {
-                            speaker.playLine(task.line.target, rate)
+                            speaker.playLine(task.line.target, rate, task.turn)
                         }) { Text(label) }
                     }
                 }
